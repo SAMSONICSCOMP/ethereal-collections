@@ -31,7 +31,9 @@
     .app-shell { display: flex; min-height: 100vh; }
 
     .sidebar {
-      background: #203b30;
+      background:
+        radial-gradient(240px circle at 12% 8%, rgba(52, 181, 145, .2), transparent 70%),
+        linear-gradient(160deg, #17392f 0%, #203b30 56%, #253b40 100%);
       color: #f4f7f2;
       display: flex;
       flex: 0 0 244px;
@@ -49,17 +51,27 @@
     .sidebar-toggle svg { height: 20px; width: 20px; }
     .brand { display: block; padding: 0; }
     .brand-logo { border-radius: 7px; display: block; height: 62px; object-fit: cover; object-position: center top; width: 100%; }
-    .nav-label { color: #9cb4a5; font-size: 14.4px; font-weight: 700; letter-spacing: 1.4px; margin: 26px 12px 11px; text-transform: uppercase; }
-    .nav-list { display: grid; gap: 5px; }
+    .nav-label { align-items: center; color: #b7cbbb; display: flex; font-size: 13.2px; font-weight: 750; gap: 9px; letter-spacing: 1.6px; margin: 29px 12px 13px; text-transform: uppercase; }
+    .nav-label::before { background: linear-gradient(135deg, #70e0b5, #8cb8ff); border-radius: 50%; content: ""; height: 8px; width: 8px; }
+    .nav-list { display: grid; gap: 8px; }
     .nav-item {
-      align-items: center; background: transparent; border: 0; border-radius: 9px; color: #c6d5ca;
-      display: flex; font-size: 18px; gap: 12px; padding: 11px 12px; text-align: left; width: 100%;
-      text-decoration: none;
+      --nav-accent: #8fe2c0;
+      --nav-tint: rgba(91, 196, 157, .14);
+      align-items: center; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.045);
+      border-radius: 12px; color: #d3e1d8; display: flex; font-size: 17px; font-weight: 620;
+      gap: 11px; min-height: 51px; padding: 8px 10px; position: relative; text-align: left;
+      text-decoration: none; transition: background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease; width: 100%;
     }
-    .nav-item:hover { background: rgba(255,255,255,.07); color: white; }
-    .nav-item.active { background: #315744; color: white; }
-    .nav-icon { align-items: center; display: inline-flex; height: 18px; justify-content: center; width: 18px; }
-    .nav-icon svg { height: 17px; width: 17px; }
+    .nav-overview { --nav-accent: #78e2bd; --nav-tint: rgba(67, 194, 147, .16); }
+    .nav-management { --nav-accent: #a9c5ff; --nav-tint: rgba(105, 145, 255, .17); }
+    .nav-ratings { --nav-accent: #ffd27b; --nav-tint: rgba(239, 177, 64, .17); }
+    .nav-recycle { --nav-accent: #f5a6bf; --nav-tint: rgba(228, 91, 139, .16); }
+    .nav-signout { --nav-accent: #ff9f91; --nav-tint: rgba(228, 91, 83, .17); }
+    .nav-item:hover { background: var(--nav-tint); border-color: rgba(255,255,255,.12); color: white; transform: translateX(3px); }
+    .nav-item.active { background: linear-gradient(105deg, var(--nav-tint), rgba(255,255,255,.075)); border-color: rgba(255,255,255,.14); box-shadow: inset 3px 0 var(--nav-accent), 0 8px 20px rgba(0,0,0,.12); color: white; }
+    .nav-item:focus-visible { outline: 3px solid var(--nav-accent); outline-offset: 3px; }
+    .nav-icon { align-items: center; background: var(--nav-tint); border: 1px solid rgba(255,255,255,.07); border-radius: 10px; color: var(--nav-accent); display: inline-flex; flex: 0 0 34px; height: 34px; justify-content: center; width: 34px; }
+    .nav-icon svg { height: 18px; width: 18px; }
     .sidebar-spacer { flex: 1; }
     .privacy-card { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); border-radius: 11px; margin: 20px 2px 0; padding: 13px; }
     .privacy-title { align-items: center; color: #e4efe6; display: flex; font-size: 15.6px; font-weight: 650; gap: 7px; }
@@ -374,17 +386,17 @@
       </div>
       <div class="nav-label">Workspace</div>
       <nav class="nav-list" aria-label="Main navigation">
-        <button class="nav-item active" type="button" data-view="overview" aria-current="page">
+        <button class="nav-item nav-overview active" type="button" data-view="overview" aria-current="page">
           <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="nav-text">Overview</span>
         </button>
-        <a class="nav-item" href="management.html">
+        <a class="nav-item nav-management" href="management.html">
           <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0M16 5.2a3.5 3.5 0 0 1 0 6.7m2 2.2a6.2 6.2 0 0 1 3.2 5.4"/></svg></span><span class="nav-text">Management</span>
         </a>
-        <a class="nav-item" href="management.html?view=recycle-bin">
+        <a class="nav-item nav-recycle" href="management.html?view=recycle-bin">
           <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5"/></svg></span><span class="nav-text">Recycle bin</span>
         </a>
         <form action="/logout" method="post">
-          <button class="nav-item" type="submit">
+          <button class="nav-item nav-signout" type="submit">
             <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span class="nav-text">Sign out</span>
           </button>
         </form>

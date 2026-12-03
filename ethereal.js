@@ -131,7 +131,6 @@
       const customerShareJpegButton = $("#customer-share-jpeg");
       const customerSharePdfButton = $("#customer-share-pdf");
       const customerShareActivitiesJpegButton = $("#customer-share-activities-jpeg");
-      const customerShareActivitiesPdfButton = $("#customer-share-activities-pdf");
       const formatMoney = (value) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value || 0);
       const COMPANY_DETAILS = {
         name: "ETHEREAL COLLECTIONS",
@@ -177,10 +176,15 @@
       };
       const createBackupPayload = (snapshot, exportedAt) =>
         window.EtherealBackupCore.createBackupPayload(snapshot, exportedAt);
-      const saveState = () => {
+      const saveState = (promptForActivityCustomerId = "") => {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           setLocalStatus("Saved locally", "saved");
+          if (promptForActivityCustomerId) {
+            window.setTimeout(() => {
+              if (customerById(promptForActivityCustomerId)) logActivity(promptForActivityCustomerId);
+            }, 0);
+          }
           return true;
         } catch (error) {
           console.error("Could not save customer records locally:", error);
@@ -616,7 +620,7 @@
               ...state,
               customers: state.customers.map((item) => item.id === customerId ? { ...item, name } : item)
             };
-            if (!saveState()) {
+            if (!saveState(customerId)) {
               state = previousState;
               render();
               showToast("Could not save the customer name.");
@@ -706,7 +710,7 @@
           activities: [...state.activities, ...entry.activities],
           recycleBin: state.recycleBin.filter((item) => item.id !== entryId)
         };
-        if (!saveState()) {
+        if (!saveState(entry.customer.id)) {
           state = previousState;
           render();
           return;
@@ -766,9 +770,9 @@
         [customerShareJpegButton, customerSharePdfButton].filter(Boolean).forEach((button) => {
           button.hidden = managementView !== "customer-activities" || !selectedCustomer;
         });
-        [customerShareActivitiesJpegButton, customerShareActivitiesPdfButton].filter(Boolean).forEach((button) => {
-          button.hidden = managementView !== "customer-activities" || !selectedCustomer;
-        });
+        if (customerShareActivitiesJpegButton) {
+          customerShareActivitiesJpegButton.hidden = managementView !== "customer-activities" || !selectedCustomer;
+        }
         const editNameButton = $("#customer-edit-name");
         if (editNameButton) {
           editNameButton.hidden = managementView !== "customer-activities" || !selectedCustomer;
@@ -1136,7 +1140,7 @@
             }
           }
           syncCustomerAccount(customerId);
-          saveState();
+          saveState(hasPurchase || creditInput ? "" : customerId);
           render();
           showToast("Customer added.");
         });
@@ -1167,7 +1171,7 @@
           activities: state.activities.filter((item) => item.purchaseId !== purchaseId)
         };
         syncCustomerAccount(customerId);
-        if (!saveState()) {
+        if (!saveState(customerId)) {
           state = previousState;
           render();
           showToast("Could not delete the purchase.");
@@ -1219,7 +1223,7 @@
           !(item.type === "payment" && item.purchaseId === purchaseId && Number(item.amount || 0) <= 0)
         );
         syncCustomerAccount(customerId);
-        if (!saveState()) {
+        if (!saveState(customerId)) {
           state = previousState;
           render();
           showToast("Could not remove the item.");
@@ -1239,7 +1243,7 @@
           ...state,
           activities: state.activities.filter((item) => item.id !== activityId)
         };
-        if (!saveState()) {
+        if (!saveState(customerId)) {
           state = previousState;
           render();
           showToast("Could not delete the order.");
@@ -1283,7 +1287,7 @@
           activities: state.activities.filter((item) => item.id !== activity.id)
         };
         if (activity.type === "payment") syncCustomerAccount(customer.id);
-        if (!saveState()) {
+        if (!saveState(customer.id)) {
           state = previousState;
           render();
           showToast("Could not delete the transaction.");
@@ -1549,7 +1553,7 @@
             activity.note = note;
             activity.date = date;
           }
-          if (!saveState()) {
+          if (!saveState(customer.id)) {
             state = previousState;
             render();
             return false;
@@ -1576,7 +1580,7 @@
         }
         const previousDelivered = activity.delivered === true;
         activity.delivered = delivered;
-        if (!saveState()) {
+        if (!saveState(activity.customerId)) {
           activity.delivered = previousDelivered;
           renderActivities();
           renderOrders();
@@ -1986,7 +1990,7 @@
           showToast("Could not create the statement. Please try again.");
         }
       };
-      const shareCustomerActivities = async (customerId, format) => {
+      const shareCustomerActivities = async (customerId) => {
         const customer = customerById(customerId);
         if (!customer) {
           showToast("Customer activities are unavailable.");
@@ -2003,15 +2007,10 @@
         }
         try {
           const canvas = createActivityReportCanvas(customer, selection);
-          const jpeg = await canvasJpeg(canvas);
-          const isPdf = format === "pdf";
-          const blob = isPdf
-            ? pdfFromJpeg(new Uint8Array(await jpeg.arrayBuffer()), canvas.width, canvas.height)
-            : jpeg;
-          const extension = isPdf ? "pdf" : "jpg";
+          const blob = await canvasJpeg(canvas);
           const safeName = customer.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "customer";
           const rangeSuffix = [selection.rangeStart, selection.rangeEnd].filter(Boolean).join("-to-") || "all-dates";
-          const filename = `activities-${safeName}-${rangeSuffix}.${extension}`;
+          const filename = `activities-${safeName}-${rangeSuffix}.jpg`;
           if (typeof File !== "undefined" && navigator.share && navigator.canShare) {
             const file = new File([blob], filename, { type: blob.type });
             try {
@@ -2692,10 +2691,7 @@
         customerSharePdfButton.addEventListener("click", () => shareCustomerStatement(requestedCustomerId, "pdf"));
       }
       if (customerShareActivitiesJpegButton) {
-        customerShareActivitiesJpegButton.addEventListener("click", () => shareCustomerActivities(requestedCustomerId, "jpeg"));
-      }
-      if (customerShareActivitiesPdfButton) {
-        customerShareActivitiesPdfButton.addEventListener("click", () => shareCustomerActivities(requestedCustomerId, "pdf"));
+        customerShareActivitiesJpegButton.addEventListener("click", () => shareCustomerActivities(requestedCustomerId));
       }
       document.querySelectorAll(".nav-item[data-view]").forEach((item) => item.addEventListener("click", () => setView(item.dataset.view)));
       const backupPromptEnabledKey = `${STORAGE_KEY}-backup-prompt-enabled`;
