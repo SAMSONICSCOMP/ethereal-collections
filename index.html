@@ -104,6 +104,10 @@
     .subtitle { color: var(--muted); font-size: 16.8px; margin: 9px 0 0; }
     .heading-actions { display: flex; flex-wrap: wrap; gap: 9px; }
     .backup-note { color: var(--muted); font-size: 13.2px; line-height: 1.5; margin: 7px 0 0; max-width: 540px; }
+    .cloud-backup-controls { align-items: center; display: flex; flex-wrap: wrap; gap: 9px; margin-top: 10px; }
+    .cloud-backup-status { color: var(--muted); font-size: 13.2px; line-height: 1.5; }
+    .cloud-backup-status[data-status="saved"], .cloud-backup-status[data-status="connected"] { color: var(--green); }
+    .cloud-backup-status[data-status="error"] { color: var(--red); }
     .button {
       align-items: center; border: 1px solid transparent; border-radius: 7px; display: inline-flex;
       font-size: 15.6px; font-weight: 650; gap: 8px; justify-content: center; min-height: 37px;
@@ -361,7 +365,7 @@
       <div class="sidebar-spacer"></div>
       <div class="privacy-card">
         <div class="privacy-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M12 3 4.5 6v5.5c0 4.5 3.2 7.7 7.5 9.5 4.3-1.8 7.5-5 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg> Your records stay yours</div>
-        <p>Records stay in this browser. Download backups regularly or choose a folder for automatic backups.</p>
+        <p>Records stay in this browser unless you connect OneDrive or choose a sync folder for backups.</p>
       </div>
       <div class="company-contact-card">
         <strong>Ethereal Collections</strong>
@@ -401,6 +405,12 @@
               <button class="button button-secondary" type="button" id="backup-folder-button">Choose backup folder</button>
             </div>
             <p class="backup-note">Choose a folder for automatic backups after each change. The five newest backups are kept.</p>
+            <div class="cloud-backup-controls">
+              <button class="button button-secondary" type="button" id="onedrive-connect-button">Connect OneDrive</button>
+              <button class="button button-secondary" type="button" id="onedrive-disconnect-button" hidden>Disconnect</button>
+              <span class="cloud-backup-status" id="onedrive-status" role="status" aria-live="polite">Checking OneDrive setup...</span>
+            </div>
+            <p class="backup-note">OneDrive backups are saved in this app's OneDrive folder and do not sync records between browsers. Backups contain customer and transaction details. <a href="https://github.com/SAMSONICSCOMP/ethereal-collections#onedrive-setup" target="_blank" rel="noopener">Setup guide</a></p>
             <label class="backup-note backup-prompt-setting"><input type="checkbox" id="backup-prompt-enabled" checked> Ask about backup/restore at startup and warn before leaving</label>
           </div>
         </section>
@@ -479,7 +489,7 @@
 
         <div class="bottom-note">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
-          <div><strong>Records, not a credit check.</strong> A recorded credit purchase or priced customer order adds to the customer's balance; balances and statuses come from information entered here. This app does not access credit bureaus, verify identity, set credit limits, or track anyone in the background. Records stay in this browser; download backups regularly or choose a folder for automatic backups. Do not enter sensitive IDs or confidential financial details. For authorized business use; follow applicable privacy and credit-reporting laws.</div>
+          <div><strong>Records, not a credit check.</strong> A recorded credit purchase or priced customer order adds to the customer's balance; balances and statuses come from information entered here. This app does not access credit bureaus, verify identity, set credit limits, or track anyone in the background. Records stay in this browser. You can back them up to OneDrive or a folder you choose; backups do not sync records between browsers. Do not enter sensitive IDs or confidential financial details. For authorized business use; follow applicable privacy and credit-reporting laws.</div>
         </div>
       </div>
     </main>
@@ -516,6 +526,8 @@
   <input id="restore-backup-file" type="file" accept="application/json,.json" hidden>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="onedrive-backup-core.js" defer></script>
+  <script src="assets/onedrive-auth.bundle.js" defer></script>
   <script src="ethereal.js" defer></script>
 </body>
 </html>

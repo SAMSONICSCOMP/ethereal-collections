@@ -168,6 +168,9 @@
       let lastBackupTimestamp = 0;
       let lastAutomaticBackupError = null;
       let automaticBackupQueue = Promise.resolve();
+      const createBackupPayload = (snapshot, exportedAt) =>
+        window.EtherealOneDriveBackupCore.createBackupPayload(snapshot, exportedAt);
+      window.etherealCreateBackupSnapshot = () => createBackupPayload(structuredClone(state));
       const updateBackupFolderButton = () => {
         if (!backupFolderButton) return;
         backupFolderButton.disabled = !supportsFolderBackups;
@@ -247,14 +250,7 @@
         }
         const timestamp = nextBackupTimestamp();
         const filename = `${AUTO_BACKUP_PREFIX}${timestamp}.json`;
-        const backup = {
-          version: 1,
-          exportedAt: new Date().toISOString(),
-          customers: snapshot.customers,
-          purchases: snapshot.purchases,
-          activities: snapshot.activities,
-          recycleBin: snapshot.recycleBin
-        };
+        const backup = createBackupPayload(snapshot);
         const fileHandle = await directoryHandle.getFileHandle(filename, { create: true });
         const writable = await fileHandle.createWritable();
         await writable.write(JSON.stringify(backup, null, 2));
@@ -318,6 +314,7 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           setLocalStatus("Saved locally", "saved");
           scheduleAutomaticBackup(structuredClone(state));
+          window.etherealOneDriveBackup?.schedule(structuredClone(state));
           return true;
         } catch (error) {
           console.error("Could not save customer records locally:", error);
@@ -2833,14 +2830,7 @@
       });
       const exportBackupButton = $("#export-backup-button");
       const downloadBackup = () => {
-        const backup = {
-          version: 1,
-          exportedAt: new Date().toISOString(),
-          customers: state.customers,
-          purchases: state.purchases,
-          activities: state.activities,
-          recycleBin: state.recycleBin
-        };
+        const backup = createBackupPayload(state);
         const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
         const downloadUrl = URL.createObjectURL(blob);
         const link = document.createElement("a");

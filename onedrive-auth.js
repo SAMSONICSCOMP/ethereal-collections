@@ -11,6 +11,7 @@ import { InteractionRequiredAuthError, PublicClientApplication } from "@azure/ms
   const redirectUri = new URL("auth-redirect.html", appRoot).href;
   let clientId = "";
   let application = null;
+  let initialized = false;
   let account = null;
   let statusMessage = "Checking OneDrive setup...";
   let statusType = "loading";
@@ -27,10 +28,13 @@ import { InteractionRequiredAuthError, PublicClientApplication } from "@azure/ms
       statusElement.dataset.status = type;
     }
     if (connectButton) {
-      connectButton.disabled = !clientId || !application || Boolean(account);
+      connectButton.disabled = !clientId || !application || !initialized || Boolean(account);
       connectButton.hidden = Boolean(account);
     }
-    if (disconnectButton) disconnectButton.hidden = !account;
+    if (disconnectButton) {
+      disconnectButton.hidden = !account;
+      disconnectButton.disabled = !account;
+    }
   };
 
   const parseErrorResponse = async (response) => {
@@ -53,6 +57,7 @@ import { InteractionRequiredAuthError, PublicClientApplication } from "@azure/ms
     } catch (error) {
       if (error instanceof InteractionRequiredAuthError || error.errorCode === "interaction_required") {
         account = null;
+        application.setActiveAccount(null);
         renderStatus("OneDrive sign-in expired. Connect again to resume automatic backups.", "error");
         throw new Error("OneDrive sign-in expired. Connect again to resume automatic backups.");
       }
@@ -150,6 +155,7 @@ import { InteractionRequiredAuthError, PublicClientApplication } from "@azure/ms
       cache: { cacheLocation: "localStorage" }
     });
     await application.initialize();
+    initialized = true;
     account = application.getActiveAccount() || application.getAllAccounts()[0] || null;
     if (account) application.setActiveAccount(account);
     renderStatus(
@@ -167,7 +173,9 @@ import { InteractionRequiredAuthError, PublicClientApplication } from "@azure/ms
 
   const connect = async (snapshot) => {
     await ready;
-    if (!application || !clientId) throw new Error("OneDrive is not configured. Follow the OneDrive setup guide.");
+    if (!application || !initialized || !clientId) {
+      throw new Error("OneDrive is not configured. Follow the OneDrive setup guide.");
+    }
     renderStatus("Waiting for Microsoft sign-in...", "busy");
     const response = await application.loginPopup({
       scopes,

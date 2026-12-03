@@ -17,10 +17,12 @@
   const createBackupName = (date = new Date()) =>
     `${BACKUP_PREFIX}${date.toISOString().replace(/[-:.]/g, "")}.json`;
 
-  const getBackupsToPrune = (files, keep = MAX_BACKUPS) => files
-    .filter((file) => BACKUP_PATTERN.test(file.name || "") && typeof file.id === "string")
-    .sort((first, second) => second.name.localeCompare(first.name))
-    .slice(keep);
+  const getBackupsToPrune = (files, keep = MAX_BACKUPS) => {
+    const backups = files
+      .filter((file) => BACKUP_PATTERN.test(file.name || "") && typeof file.id === "string")
+      .sort((first, second) => first.name.localeCompare(second.name));
+    return backups.slice(0, Math.max(0, backups.length - keep));
+  };
 
   const api = { createBackupPayload, createBackupName, getBackupsToPrune, MAX_BACKUPS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

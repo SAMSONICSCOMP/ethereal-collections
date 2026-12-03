@@ -27,6 +27,7 @@ const build = async () => {
     })
   ]);
   await fs.copyFile("node_modules/@azure/msal-browser/LICENSE", "assets/MSAL-LICENSE.txt");
+  await fs.copyFile("node_modules/@azure/msal-common/LICENSE", "assets/MSAL-COMMON-LICENSE.txt");
 };
 
 build().catch((error) => {
