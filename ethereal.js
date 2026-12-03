@@ -142,6 +142,23 @@
         `${COMPANY_DETAILS.name}\nWhatsApp: ${COMPANY_DETAILS.whatsapp}\nEmail: ${COMPANY_DETAILS.email}`;
       const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
       const initials = (name) => name.split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join("").toUpperCase();
+      const avatarColor = (customer) => {
+        let hash = 0;
+        for (const character of String(customer.id || customer.name || "")) {
+          hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+        }
+        return hash % 8;
+      };
+      const customerAvatar = (customer) =>
+        `<span class="customer-avatar" data-color="${avatarColor(customer)}" aria-hidden="true">${escapeHTML(initials(customer.name))}</span>`;
+      const customerIdentity = (customer, showContact = false) => `
+        <div class="customer-cell">
+          ${customerAvatar(customer)}
+          <div class="customer-identity-copy">
+            <a class="customer-name customer-name-link" href="${customerActivityUrl(customer.id)}" aria-label="View all activity for ${escapeHTML(customer.name)}">${escapeHTML(customer.name)}</a>
+            ${showContact ? `<div class="customer-meta">${customer.phone ? `Phone: ${escapeHTML(customer.phone)}` : "No phone"}${customer.email ? ` · ${escapeHTML(customer.email)}` : ""}</div>` : ""}
+          </div>
+        </div>`;
       const customerActivityUrl = (id) => `management.html?view=customer-activities&customerId=${escapeHTML(encodeURIComponent(id))}`;
       const recycleBinEntryByCustomerId = (id) => state.recycleBin.find((entry) => entry.customer.id === id);
       const shortDate = (value) => {
@@ -371,7 +388,7 @@
         });
         $("#customer-rows").innerHTML = customers.map((customer) => `
           <tr>
-            <td><div class="customer-cell"><div class="customer-avatar">${escapeHTML(initials(customer.name))}</div><div><a class="customer-name customer-name-link" href="${customerActivityUrl(customer.id)}" aria-label="View all activity for ${escapeHTML(customer.name)}">${escapeHTML(customer.name)}</a><div class="customer-meta">${customer.phone ? `Phone: ${escapeHTML(customer.phone)}` : "No phone"}${customer.email ? ` · ${escapeHTML(customer.email)}` : ""}</div></div></div></td>
+            <td>${customerIdentity(customer, true)}</td>
             ${(() => {
               const purchases = purchasesByCustomer.get(customer.id) || [];
               const orders = state.activities.filter((activity) => activity.customerId === customer.id && activity.type === "order");
@@ -507,7 +524,7 @@
             : standing === "Watch" ? "watch"
               : standing === "Overdue" ? "overdue" : "none";
           return `<tr>
-            <td><a class="customer-name customer-name-link" href="${customerActivityUrl(customer.id)}">${escapeHTML(customer.name)}</a></td>
+            <td>${customerIdentity(customer)}</td>
             <td class="amount">${formatMoney(patronage)}</td>
             <td>${repaymentRate === null ? "—" : `${repaymentRate.toFixed(0)}%`}</td>
             <td class="amount">${formatMoney(periodOwing)}</td>
@@ -559,7 +576,7 @@
         rows.innerHTML = filteredOrders.map((order) => {
           const customer = customerById(order.customerId);
           const customerName = customer
-            ? `<a class="customer-name customer-name-link" href="${customerActivityUrl(customer.id)}">${escapeHTML(customer.name)}</a>`
+            ? customerIdentity(customer)
             : "<span>Removed customer</span>";
           const completed = order.delivered === true;
           const fulfillment = customerFulfillment(order);
@@ -650,9 +667,12 @@
           const expiresAt = new Date(deletedAt.getTime() + RECYCLE_RETENTION_MS);
           const daysRemaining = Math.max(0, Math.ceil((expiresAt.getTime() - Date.now()) / DAY_MS));
           return `<div class="recycle-bin-entry">
-            <div>
+            <div class="customer-cell">
+              ${customerAvatar(entry.customer)}
+              <div class="customer-identity-copy">
               <a class="recycle-bin-customer" href="${customerActivityUrl(entry.customer.id)}">${escapeHTML(entry.customer.name)}</a>
               <div class="recycle-bin-meta">Deleted ${deletedAt.toLocaleDateString()} · Removed after ${expiresAt.toLocaleDateString()} (${daysRemaining} days remaining)</div>
+              </div>
             </div>
             <div class="recycle-bin-actions">
               <button class="button button-secondary" type="button" data-restore-recycle-bin="${escapeHTML(entry.id)}">Restore</button>
