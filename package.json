@@ -1,0 +1,14 @@
+{
+  "name": "ethereal-collections",
+  "private": true,
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@azure/msal-browser": "5.31.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
