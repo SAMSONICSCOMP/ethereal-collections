@@ -55,7 +55,6 @@
             ...purchase,
             amountPaid: Number.isFinite(Number(purchase.amountPaid)) ? Number(purchase.amountPaid) : 0
           }));
-          delete parsed._cloudSyncModifiedAt;
           if (dataVersion !== STORAGE_KEY) {
             parsed.activities
               .filter((activity) => activity.type === "payment")
@@ -156,165 +155,12 @@
         indicator.textContent = message;
         indicator.dataset.status = status;
       };
-      const AUTO_BACKUP_PREFIX = "ethereal-collections-auto-backup-";
-      const AUTO_BACKUP_PATTERN = /^ethereal-collections-auto-backup-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}-\d{3}\.json$/;
-      const BACKUP_DATABASE_NAME = "ethereal-collections-local-settings";
-      const BACKUP_STORE_NAME = "settings";
-      const BACKUP_HANDLE_KEY = "backup-directory";
-      const backupFolderButton = $("#backup-folder-button");
-      const supportsFolderBackups = typeof window.showDirectoryPicker === "function" && "indexedDB" in window;
-      let backupDirectoryHandle = null;
-      let backupDirectorySelectionVersion = 0;
-      let lastBackupTimestamp = 0;
-      let lastAutomaticBackupError = null;
-      let automaticBackupQueue = Promise.resolve();
       const createBackupPayload = (snapshot, exportedAt) =>
-        window.EtherealOneDriveBackupCore.createBackupPayload(snapshot, exportedAt);
-      window.etherealCreateBackupSnapshot = () => createBackupPayload(structuredClone(state));
-      const updateBackupFolderButton = () => {
-        if (!backupFolderButton) return;
-        backupFolderButton.disabled = !supportsFolderBackups;
-        backupFolderButton.textContent = backupDirectoryHandle ? "Change backup folder" : "Choose backup folder";
-        backupFolderButton.title = supportsFolderBackups
-          ? backupDirectoryHandle
-            ? `Automatic backups are saved in ${backupDirectoryHandle.name}.`
-            : "Choose a folder for automatic backups."
-          : "Automatic folder backups require a desktop browser with the File System Access API, such as Chrome or Edge.";
-      };
-      const openBackupDatabase = () => new Promise((resolve, reject) => {
-        const request = indexedDB.open(BACKUP_DATABASE_NAME, 1);
-        request.onupgradeneeded = () => request.result.createObjectStore(BACKUP_STORE_NAME);
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error || new Error("Could not open backup settings."));
-      });
-      const getSavedBackupDirectory = async () => {
-        const database = await openBackupDatabase();
-        return new Promise((resolve, reject) => {
-          const transaction = database.transaction(BACKUP_STORE_NAME, "readonly");
-          const request = transaction.objectStore(BACKUP_STORE_NAME).get(BACKUP_HANDLE_KEY);
-          request.onsuccess = () => resolve(request.result || null);
-          request.onerror = () => reject(request.error || new Error("Could not read the backup folder setting."));
-          transaction.oncomplete = () => database.close();
-          transaction.onerror = () => {
-            database.close();
-            reject(transaction.error || new Error("Could not read the backup folder setting."));
-          };
-          transaction.onabort = () => {
-            database.close();
-            reject(transaction.error || new Error("Could not read the backup folder setting."));
-          };
-        });
-      };
-      const saveBackupDirectory = async (directoryHandle) => {
-        const database = await openBackupDatabase();
-        return new Promise((resolve, reject) => {
-          const transaction = database.transaction(BACKUP_STORE_NAME, "readwrite");
-          transaction.objectStore(BACKUP_STORE_NAME).put(directoryHandle, BACKUP_HANDLE_KEY);
-          transaction.oncomplete = () => {
-            database.close();
-            resolve();
-          };
-          transaction.onerror = () => {
-            database.close();
-            reject(transaction.error || new Error("Could not save the backup folder setting."));
-          };
-          transaction.onabort = () => {
-            database.close();
-            reject(transaction.error || new Error("Could not save the backup folder setting."));
-          };
-        });
-      };
-      const backupDirectoryReady = supportsFolderBackups
-        ? getSavedBackupDirectory().then((directoryHandle) => {
-          if (backupDirectorySelectionVersion === 0) backupDirectoryHandle = directoryHandle;
-          updateBackupFolderButton();
-          return directoryHandle;
-        }).catch((error) => {
-          console.error("Could not load the automatic backup folder:", error);
-          setLocalStatus("Backup folder unavailable", "error");
-          showToast("Could not load the automatic backup folder setting.");
-          return null;
-        })
-        : Promise.resolve(null);
-      updateBackupFolderButton();
-      const nextBackupTimestamp = () => {
-        lastBackupTimestamp = Math.max(Date.now(), lastBackupTimestamp + 1);
-        const date = new Date(lastBackupTimestamp);
-        const pad = (value, length = 2) => String(value).padStart(length, "0");
-        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}-${pad(date.getMilliseconds(), 3)}`;
-      };
-      const writeAutomaticBackup = async (directoryHandle, snapshot) => {
-        const permission = await directoryHandle.queryPermission({ mode: "readwrite" });
-        if (permission !== "granted") {
-          throw new Error("Backup folder permission expired. Click Change sync folder and select the folder again.");
-        }
-        const timestamp = nextBackupTimestamp();
-        const filename = `${AUTO_BACKUP_PREFIX}${timestamp}.json`;
-        const backup = createBackupPayload(snapshot);
-        const fileHandle = await directoryHandle.getFileHandle(filename, { create: true });
-        const writable = await fileHandle.createWritable();
-        await writable.write(JSON.stringify(backup, null, 2));
-        await writable.close();
-        const automaticBackups = [];
-        for await (const [name, entry] of directoryHandle.entries()) {
-          if (entry.kind === "file" && AUTO_BACKUP_PATTERN.test(name)) automaticBackups.push(name);
-        }
-        automaticBackups.sort((first, second) => second < first ? -1 : second > first ? 1 : 0);
-        for (const oldBackup of automaticBackups.slice(5)) {
-          await directoryHandle.removeEntry(oldBackup);
-        }
-      };
-      const scheduleAutomaticBackup = (snapshot) => {
-        automaticBackupQueue = automaticBackupQueue.then(async () => {
-          await backupDirectoryReady;
-          if (!backupDirectoryHandle) return;
-          await writeAutomaticBackup(backupDirectoryHandle, snapshot);
-          lastAutomaticBackupError = null;
-          setLocalStatus("Saved locally · Backup complete", "saved");
-        }).catch((error) => {
-          console.error("Could not create an automatic backup:", error);
-          const message = error instanceof Error ? error.message : "Automatic backup failed.";
-          setLocalStatus("Saved locally · Backup failed", "error");
-          if (lastAutomaticBackupError !== message) showToast(message);
-          lastAutomaticBackupError = message;
-        });
-        return automaticBackupQueue;
-      };
-      const chooseBackupFolder = async () => {
-        try {
-          const directoryHandle = await window.showDirectoryPicker({
-            id: "ethereal-collections-backup",
-            mode: "readwrite"
-          });
-          const permission = await directoryHandle.requestPermission({ mode: "readwrite" });
-          if (permission !== "granted") {
-            throw new Error("Write permission is required to create automatic backups.");
-          }
-          await saveBackupDirectory(directoryHandle);
-          backupDirectorySelectionVersion += 1;
-          backupDirectoryHandle = directoryHandle;
-          updateBackupFolderButton();
-          lastAutomaticBackupError = null;
-          await scheduleAutomaticBackup(structuredClone(state));
-          if (!lastAutomaticBackupError) {
-            showToast(`Automatic backups enabled in ${directoryHandle.name}. Your sync app will upload them if this folder is synced.`);
-          }
-        } catch (error) {
-          if (error?.name === "AbortError") return;
-          console.error("Could not configure the automatic backup folder:", error);
-          setLocalStatus("Backup folder setup failed", "error");
-          showToast(error instanceof Error ? error.message : "Could not configure automatic backups.");
-        }
-      };
-      if (backupFolderButton) {
-        backupFolderButton.addEventListener("click", chooseBackupFolder);
-      }
+        window.EtherealBackupCore.createBackupPayload(snapshot, exportedAt);
       const saveState = () => {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           setLocalStatus("Saved locally", "saved");
-          scheduleAutomaticBackup(structuredClone(state));
-          window.etherealOneDriveBackup?.schedule(structuredClone(state));
           return true;
         } catch (error) {
           console.error("Could not save customer records locally:", error);
@@ -3023,66 +2869,5 @@
         scheduleRecycleBinCleanup();
         showStartupBackupPrompt();
       };
-      const autoSyncSettingKey = `${STORAGE_KEY}-onedrive-auto-sync`;
-      const autoSyncCheckbox = $("#onedrive-auto-sync-enabled");
-      if (autoSyncCheckbox) {
-        try {
-          autoSyncCheckbox.checked = localStorage.getItem(autoSyncSettingKey) === "true";
-        } catch (error) {
-          console.error("Could not read the OneDrive auto-sync setting:", error);
-          showToast("Could not read the OneDrive auto-sync setting.");
-        }
-      }
-      const applyOneDriveSync = ({ snapshot, hasBackup }) => {
-        const previousState = state;
-        const changed = JSON.stringify(snapshot) !== JSON.stringify(state);
-        if (changed) {
-          state = snapshot;
-          if (!saveState()) {
-            state = previousState;
-            render();
-            return;
-          }
-          render();
-          scheduleRecycleBinCleanup();
-        } else if (!hasBackup) {
-          window.etherealOneDriveBackup?.schedule(structuredClone(state));
-        }
-      };
-      window.etherealApplyOneDriveSync = applyOneDriveSync;
-      const synchronizeFromOneDrive = async () => {
-        await window.etherealOneDriveBackup?.ready;
-        if (!window.etherealOneDriveBackup?.isConnected()) return;
-        const syncResult = await window.etherealOneDriveBackup.synchronize(structuredClone(state));
-        applyOneDriveSync(syncResult);
-      };
-      if (autoSyncCheckbox) {
-        autoSyncCheckbox.addEventListener("change", async () => {
-          try {
-            localStorage.setItem(autoSyncSettingKey, String(autoSyncCheckbox.checked));
-            if (!autoSyncCheckbox.checked) return;
-            await window.etherealOneDriveBackup?.ready;
-            if (!window.etherealOneDriveBackup?.isConnected()) {
-              showToast("Connect OneDrive to sync records on this device.");
-              return;
-            }
-            await synchronizeFromOneDrive();
-          } catch (error) {
-            console.error("Could not sync records from OneDrive:", error);
-            showToast(error instanceof Error ? error.message : "Could not sync records from OneDrive.");
-          }
-        });
-      }
-      const startWithOneDriveSync = async () => {
-        if (autoSyncCheckbox?.checked) {
-          try {
-            await synchronizeFromOneDrive();
-          } catch (error) {
-            console.error("Could not sync records from OneDrive:", error);
-            showToast(error instanceof Error ? error.message : "Could not sync records from OneDrive.");
-          }
-        }
-        startApplication();
-      };
-      startWithOneDriveSync();
+      startApplication();
     })();
