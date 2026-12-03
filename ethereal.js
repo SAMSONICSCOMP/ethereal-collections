@@ -151,11 +151,12 @@
       };
       const customerAvatar = (customer) =>
         `<span class="customer-avatar" data-color="${avatarColor(customer)}" aria-hidden="true">${escapeHTML(initials(customer.name))}</span>`;
-      const customerIdentity = (customer, showContact = false) => `
+      const customerIdentity = (customer, showContact = false, addActivity = false) => `
         <div class="customer-cell">
           ${customerAvatar(customer)}
           <div class="customer-identity-copy">
             <a class="customer-name customer-name-link" href="${customerActivityUrl(customer.id)}" aria-label="View all activity for ${escapeHTML(customer.name)}">${escapeHTML(customer.name)}</a>
+            ${addActivity ? `<button class="customer-activity-add" type="button" data-add-activity="${escapeHTML(customer.id)}" aria-label="Add activity for ${escapeHTML(customer.name)}">＋ Add activity</button>` : ""}
             ${showContact ? `<div class="customer-meta">${customer.phone ? `Phone: ${escapeHTML(customer.phone)}` : "No phone"}${customer.email ? ` · ${escapeHTML(customer.email)}` : ""}</div>` : ""}
           </div>
         </div>`;
@@ -388,7 +389,7 @@
         });
         $("#customer-rows").innerHTML = customers.map((customer) => `
           <tr>
-            <td>${customerIdentity(customer, true)}</td>
+            <td>${customerIdentity(customer, true, true)}</td>
             ${(() => {
               const purchases = purchasesByCustomer.get(customer.id) || [];
               const orders = state.activities.filter((activity) => activity.customerId === customer.id && activity.type === "order");
@@ -2583,6 +2584,11 @@
         });
       });
       $("#customer-rows").addEventListener("click", (event) => {
+        const activityButton = event.target.closest("[data-add-activity]");
+        if (activityButton) {
+          logActivity(activityButton.dataset.addActivity);
+          return;
+        }
         const editButton = event.target.closest("[data-edit-customer]");
         if (editButton) {
           editCustomerName(editButton.dataset.editCustomer);
