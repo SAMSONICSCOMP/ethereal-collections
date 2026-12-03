@@ -166,8 +166,8 @@
     .customer-identity-copy { min-width: 0; }
     .customer-avatar {
       align-items: center; border: 2px solid white; border-radius: 50%; box-shadow: 0 2px 7px rgba(32,43,39,.12);
-      display: flex; flex: 0 0 64px; font-size: 32px; font-style: italic; font-weight: 800; height: 64px;
-      justify-content: center; letter-spacing: -1px; line-height: 1;
+      display: flex; flex: 0 0 42px; font-family: "Comic Sans MS", "Comic Sans", cursive; font-size: 21px;
+      font-style: italic; font-weight: 800; height: 42px; justify-content: center; letter-spacing: -.5px; line-height: 1;
     }
     .customer-avatar[data-color="0"] { background: linear-gradient(145deg, #ffe2d9, #ffb8a8); color: #913d31; }
     .customer-avatar[data-color="1"] { background: linear-gradient(145deg, #e9ddff, #c9b0ff); color: #563a91; }
@@ -177,6 +177,10 @@
     .customer-avatar[data-color="5"] { background: linear-gradient(145deg, #ffe0ec, #ffb5d0); color: #8c3d5d; }
     .customer-avatar[data-color="6"] { background: linear-gradient(145deg, #d7f3f1, #9eddd7); color: #286561; }
     .customer-avatar[data-color="7"] { background: linear-gradient(145deg, #e2e8ff, #b8c5ff); color: #3e4f91; }
+    .customer-avatar.customer-avatar-small { flex-basis: 32px; font-size: 16px; height: 32px; }
+    .customer-avatar.customer-avatar-activity { flex-basis: 28px; font-size: 14px; height: 28px; }
+    .customer-avatar.customer-avatar-heading { flex-basis: 42px; font-size: 21px; height: 42px; }
+    .customer-avatar.customer-avatar-modal { flex-basis: 32px; font-size: 16px; height: 32px; }
     .customer-name { color: #2c3730; font-size: 15px; font-weight: 700; }
     .customer-name-link { text-decoration: none; }
     .customer-name-link:hover { color: var(--green); text-decoration: underline; }
@@ -188,6 +192,9 @@
     .customer-activity-add:hover { background: #dff0e4; border-color: #b7d9c1; }
     .modal-heading h2 .customer-title-link { color: inherit; font: inherit; text-decoration: none; }
     .modal-heading h2 .customer-title-link:hover { color: var(--green); text-decoration: underline; }
+    .customer-heading-with-avatar { align-items: center; display: inline-flex; gap: 10px; }
+    .customer-page-title { align-items: center; display: flex; gap: 12px; }
+    .customer-panel-title { align-items: center; display: flex; gap: 9px; }
     .customer-meta { color: #909992; font-size: 13.2px; margin-top: 3px; }
     .items-cell { max-width: 190px; white-space: normal; }
     .items-summary { color: #59665d; font-size: 14.4px; line-height: 1.45; }
@@ -216,6 +223,7 @@
     .activity-symbol svg { height: 14px; width: 14px; }
     .activity-copy { min-width: 0; }
     .activity-text { color: #445148; font-size: 14.4px; line-height: 1.5; }
+    .activity-customer-identity { align-items: center; display: inline-flex; gap: 5px; vertical-align: middle; }
     .activity-text strong { color: #2e3932; font-weight: 700; }
     .activity-meta { color: #909992; font-size: 13.2px; margin-top: 4px; }
     .activity-amount { color: #43724f; font-size: 14.4px; font-weight: 700; margin-left: auto; padding-left: 4px; white-space: nowrap; }
@@ -259,8 +267,9 @@
     .form-hint { color: #87918a; font-size: 13.2px; line-height: 1.5; }
     .customer-suggestions { background: white; border: 1px solid #dfe5df; border-radius: 7px; box-shadow: var(--shadow); max-height: 190px; overflow-y: auto; }
     .customer-suggestions[hidden] { display: none; }
-    .customer-suggestion { background: white; border: 0; color: var(--ink); cursor: pointer; display: grid; gap: 3px; padding: 9px 10px; text-align: left; width: 100%; }
+    .customer-suggestion { align-items: center; background: white; border: 0; color: var(--ink); cursor: pointer; display: flex; gap: 10px; padding: 9px 10px; text-align: left; width: 100%; }
     .customer-suggestion:hover, .customer-suggestion.active { background: #f0f5f0; }
+    .customer-suggestion-copy { display: grid; gap: 3px; min-width: 0; }
     .customer-suggestion-name { font-size: 15.6px; font-weight: 650; }
     .customer-suggestion-meta, .customer-suggestion-empty { color: var(--muted); font-size: 13.2px; }
     .customer-suggestion-empty { padding: 10px; }

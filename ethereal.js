@@ -149,8 +149,10 @@
         }
         return hash % 8;
       };
-      const customerAvatar = (customer) =>
-        `<span class="customer-avatar" data-color="${avatarColor(customer)}" aria-hidden="true">${escapeHTML(initials(customer.name))}</span>`;
+      const customerAvatar = (customer, sizeClass = "") =>
+        `<span class="customer-avatar${sizeClass ? ` ${sizeClass}` : ""}" data-color="${avatarColor(customer)}" aria-hidden="true">${escapeHTML(initials(customer.name))}</span>`;
+      const customerHeadingMarkup = (customer, label, avatarSize = "customer-avatar-heading") =>
+        `<span class="customer-heading-with-avatar">${customerAvatar(customer, avatarSize)}<span>${escapeHTML(label)}</span></span>`;
       const customerIdentity = (customer, showContact = false, addActivity = false) => `
         <div class="customer-cell">
           ${customerAvatar(customer)}
@@ -622,10 +624,11 @@
             }
             render();
             if (managementView === "customer-activities" && requestedCustomerId === customerId) {
+              const updatedCustomer = customerById(customerId);
               $("#breadcrumb-label").textContent = "Customer activity";
-              $("#page-title").textContent = `${name}'s activity`;
+              $("#page-title").innerHTML = customerHeadingMarkup(updatedCustomer, `${name}'s activity`);
               $("#today-label").textContent = `Review all activity recorded for ${name}.`;
-              $("#activity-panel-title").textContent = `Activity for ${name}`;
+              $("#activity-panel-title").innerHTML = customerHeadingMarkup(updatedCustomer, `Activity for ${name}`, "customer-avatar-small");
             }
             showToast("Customer name updated.");
           });
@@ -835,7 +838,7 @@
           const customer = activeCustomer || recycleBinEntryByCustomerId(activity.customerId)?.customer;
           const name = customer ? customer.name : "Removed customer";
           const customerName = customer
-            ? `<a class="customer-name customer-name-link" href="${customerActivityUrl(customer.id)}" aria-label="View all activity for ${escapeHTML(name)}">${escapeHTML(name)}</a>`
+            ? `<span class="activity-customer-identity">${customerAvatar(customer, "customer-avatar-activity")}<a class="customer-name customer-name-link" href="${customerActivityUrl(customer.id)}" aria-label="View all activity for ${escapeHTML(name)}">${escapeHTML(name)}</a></span>`
             : `<strong>${escapeHTML(name)}</strong>`;
           const outstandingBalance = customer ? formatMoney(customer.balance) : "—";
           const editButton = activeCustomer
@@ -1303,7 +1306,7 @@
           ...purchases.map((purchase) => ({ date: purchase.date, purchase })),
           ...unlinkedOrders
         ].sort((a, b) => b.date.localeCompare(a.date));
-        $("#modal-title").innerHTML = `<a class="customer-title-link" href="${customerActivityUrl(customer.id)}">${escapeHTML(customer.name)}</a> · Purchase history`;
+        $("#modal-title").innerHTML = `<span class="customer-heading-with-avatar">${customerAvatar(customer, "customer-avatar-modal")}<a class="customer-title-link" href="${customerActivityUrl(customer.id)}">${escapeHTML(customer.name)}</a></span> · Purchase history`;
         $("#modal-description").textContent = `${history.length} recorded ${history.length === 1 ? "purchase" : "purchases"} · ${formatMoney(customer.balance)} current balance`;
         $("#modal-fields").innerHTML = history.length
           ? `<div class="purchase-history">${history.map((record) => {
@@ -2321,10 +2324,18 @@
               const name = document.createElement("span");
               name.className = "customer-suggestion-name";
               name.textContent = customer.name;
+              const avatar = document.createElement("span");
+              avatar.className = "customer-avatar customer-avatar-small";
+              avatar.dataset.color = String(avatarColor(customer));
+              avatar.setAttribute("aria-hidden", "true");
+              avatar.textContent = initials(customer.name);
               const email = document.createElement("span");
               email.className = "customer-suggestion-meta";
               email.textContent = [customer.phone && `Phone: ${customer.phone}`, customer.email].filter(Boolean).join(" · ") || "No contact details";
-              option.append(name, email);
+              const copy = document.createElement("span");
+              copy.className = "customer-suggestion-copy";
+              copy.append(name, email);
+              option.append(avatar, copy);
               customerSuggestions.append(option);
             });
           }
@@ -2507,6 +2518,16 @@
         if (managementCopy.activityTitle) $("#activity-panel-title").textContent = managementCopy.activityTitle;
       } else {
         $("#today-label").textContent = `Customer account · Local workspace · ${localeDate}`;
+      }
+      if (managementView === "customer-activities" && activityCustomer) {
+        $("#page-title").innerHTML = customerHeadingMarkup(activityCustomer, `${activityCustomer.name}'s activity`);
+        $("#page-title").classList.add("customer-page-title");
+        $("#activity-panel-title").innerHTML = customerHeadingMarkup(
+          activityCustomer,
+          `Activity for ${activityCustomer.name}`,
+          "customer-avatar-small"
+        );
+        $("#activity-panel-title").classList.add("customer-panel-title");
       }
       if (managementView === "customer-ratings") {
         const ratingsNav = $("#customer-ratings-nav");
