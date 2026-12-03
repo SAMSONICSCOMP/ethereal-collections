@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f6f2">
+  <title>Ethereal Collections — Management</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202b27;
+      --muted: #78827d;
+      --line: #e8ebe6;
+      --paper: #fff;
+      --canvas: #f5f6f2;
+      --green: #2e6d53;
+      --green-dark: #245941;
+      --green-pale: #e9f2ec;
+      --orange: #a96828;
+      --orange-pale: #fbf1e4;
+      --red: #b94c46;
+      --red-pale: #f9eae8;
+      --shadow: 0 12px 35px rgba(32, 43, 39, .07);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font-size: 120%; min-width: 320px; }
+    button, input, select, textarea { font: inherit; }
+    select { cursor: pointer; }
+    button { cursor: pointer; }
+    .app-shell { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      background: #203b30;
+      color: #f4f7f2;
+      display: flex;
+      flex: 0 0 244px;
+      flex-direction: column;
+      min-height: 100vh;
+      padding: 27px 17px 18px;
+    }
+    .sidebar-toggle {
+      align-items: center; background: white; border: 1px solid #e2e7e1; border-radius: 8px;
+      color: #36443b; display: inline-flex; flex: 0 0 40px; height: 40px; justify-content: center;
+      padding: 0; width: 40px;
+    }
+    .sidebar-toggle:hover { background: #f7f9f6; }
+    .sidebar-toggle:focus-visible { outline: 3px solid rgba(46,109,83,.25); outline-offset: 2px; }
+    .sidebar-toggle svg { height: 20px; width: 20px; }
+    .brand { display: block; padding: 0; }
+    .brand-logo { border-radius: 7px; display: block; height: 62px; object-fit: cover; object-position: center top; width: 100%; }
+    .nav-label { color: #9cb4a5; font-size: 14.4px; font-weight: 700; letter-spacing: 1.4px; margin: 26px 12px 11px; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-item {
+      align-items: center; background: transparent; border: 0; border-radius: 9px; color: #c6d5ca;
+      display: flex; font-size: 18px; gap: 12px; padding: 11px 12px; text-align: left; width: 100%;
+      text-decoration: none;
+    }
+    .nav-item:hover { background: rgba(255,255,255,.07); color: white; }
+    .nav-item.active { background: #315744; color: white; }
+    .nav-icon { align-items: center; display: inline-flex; height: 18px; justify-content: center; width: 18px; }
+    .nav-icon svg { height: 17px; width: 17px; }
+    .sidebar-spacer { flex: 1; }
+    .privacy-card { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); border-radius: 11px; margin: 20px 2px 0; padding: 13px; }
+    .privacy-title { align-items: center; color: #e4efe6; display: flex; font-size: 15.6px; font-weight: 650; gap: 7px; }
+    .privacy-card p { color: #b2c7ba; font-size: 14.4px; line-height: 1.6; margin: 8px 0 0; }
+    .sidebar-foot { color: #94aa9a; font-size: 14.4px; padding: 17px 12px 0; }
+    .company-contact-card { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); border-radius: 11px; margin: 12px 2px 0; padding: 13px; }
+    .company-contact-card strong { color: #e4efe6; display: block; font-size: 15.6px; margin-bottom: 7px; }
+    .company-contact-card a { color: #c6d5ca; display: block; font-size: 13.2px; line-height: 1.7; overflow-wrap: anywhere; text-decoration: none; }
+    .company-contact-card a:hover { color: white; text-decoration: underline; }
+    body.sidebar-collapsed .sidebar { flex: 0 0 76px; padding: 24px 10px 18px; }
+    body.sidebar-collapsed .brand { display: flex; justify-content: center; }
+    body.sidebar-collapsed .brand-logo { height: 42px; object-fit: contain; width: 42px; }
+    body.sidebar-collapsed .nav-label, body.sidebar-collapsed .sidebar-spacer,
+    body.sidebar-collapsed .privacy-card, body.sidebar-collapsed .company-contact-card,
+    body.sidebar-collapsed .sidebar-foot { display: none; }
+    body.sidebar-collapsed .nav-list { gap: 8px; margin-top: 24px; }
+    body.sidebar-collapsed .nav-item { gap: 0; justify-content: center; padding: 10px; }
+    body.sidebar-collapsed .nav-text {
+      clip: rect(0, 0, 0, 0); clip-path: inset(50%); height: 1px; overflow: hidden;
+      position: absolute; white-space: nowrap; width: 1px;
+    }
+
+    .main { flex: 1; min-width: 0; }
+    .topbar-left { align-items: center; display: flex; gap: 12px; min-width: 0; }
+    .topbar {
+      align-items: center; background: rgba(255,255,255,.76); border-bottom: 1px solid var(--line);
+      display: flex; height: 70px; justify-content: space-between; padding: 0 42px;
+    }
+    .breadcrumb { color: var(--muted); font-size: 16.8px; }
+    .breadcrumb strong { color: var(--ink); font-weight: 600; }
+    .topbar-right { align-items: center; display: flex; gap: 14px; }
+    .local-status { color: #78827d; font-size: 14.4px; white-space: nowrap; }
+    .local-status[data-status="saved"] { color: #2e6d53; }
+    .local-status[data-status="error"] { color: #b94c46; }
+    .outstanding-indicator { background: var(--red-pale); border: 1px solid #f0d7d4; border-radius: 20px; color: var(--red); font-size: 15.6px; font-weight: 750; padding: 7px 10px; white-space: nowrap; }
+    .outstanding-indicator[hidden] { display: none; }
+    .avatar { align-items: center; background: #e7eee8; border-radius: 50%; color: #42604c; display: flex; font-size: 15.6px; font-weight: 700; height: 33px; justify-content: center; width: 33px; }
+    .content { margin: 0 auto; max-width: 1370px; padding: 36px 42px 40px; }
+    .page-heading { align-items: flex-end; display: flex; justify-content: space-between; margin-bottom: 26px; }
+    .eyebrow { color: var(--green); font-size: 14.4px; font-weight: 750; letter-spacing: 1.35px; margin: 0 0 9px; text-transform: uppercase; }
+    h1 { font-size: clamp(31.2px, 3.6vw, 39.6px); letter-spacing: -1.2px; line-height: 1.15; margin: 0; }
+    .subtitle { color: var(--muted); font-size: 16.8px; margin: 9px 0 0; }
+    .heading-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .backup-note { color: var(--muted); font-size: 13.2px; line-height: 1.5; margin: 7px 0 0; text-align: right; }
+    .button {
+      align-items: center; border: 1px solid transparent; border-radius: 7px; display: inline-flex;
+      font-size: 15.6px; font-weight: 650; gap: 8px; justify-content: center; min-height: 37px;
+      padding: 0 13px; transition: background .15s, border-color .15s; white-space: nowrap;
+    }
+    .button-primary { background: var(--green); color: white; }
+    .button-primary:hover { background: var(--green-dark); }
+    .button-secondary { background: white; border-color: #e2e7e1; color: #36443b; }
+    .button-secondary:hover { background: #f7f9f6; border-color: #cbd6cc; }
+    .button-danger { background: var(--red-pale); border-color: #f0d7d4; color: var(--red); }
+    .button-danger:hover { background: #f5dfdc; border-color: #e7c2be; }
+    .button svg { height: 14px; width: 14px; }
+
+    .metrics { display: grid; gap: 13px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px; }
+    .metric-card { background: var(--paper); border: 1px solid #edf0eb; border-radius: 10px; min-height: 125px; padding: 16px 17px; }
+    .metric-link { color: inherit; display: block; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+    .metric-link:hover, .metric-link:focus-visible { border-color: #b7cdbb; box-shadow: 0 5px 16px rgba(32, 43, 39, .07); outline: none; }
+    .metric-top { align-items: center; display: flex; justify-content: space-between; }
+    .metric-label { color: #65716a; font-size: 14.4px; font-weight: 600; }
+    .metric-icon { align-items: center; background: var(--green-pale); border-radius: 7px; color: var(--green); display: flex; height: 27px; justify-content: center; width: 27px; }
+    .metric-icon.amber { background: var(--orange-pale); color: var(--orange); }
+    .metric-icon.red { background: var(--red-pale); color: var(--red); }
+    .metric-icon svg { height: 14px; width: 14px; }
+    .metric-value { font-size: 28.8px; font-weight: 700; letter-spacing: -.7px; margin-top: 12px; }
+    .metric-note { color: #849087; font-size: 14.4px; margin-top: 4px; }
+    .metric-note strong { color: #52665a; font-weight: 650; }
+
+    .dashboard-grid { display: grid; gap: 17px; grid-template-columns: minmax(0, 1.65fr) minmax(280px, .92fr); }
+    .panel { background: var(--paper); border: 1px solid #edf0eb; border-radius: 10px; min-width: 0; }
+    .panel-header { align-items: center; display: flex; justify-content: space-between; padding: 17px 19px 14px; }
+    .panel-title { font-size: 18px; font-weight: 700; letter-spacing: -.15px; margin: 0; }
+    .panel-subtitle { color: var(--muted); font-size: 14.4px; margin: 4px 0 0; }
+    .text-button { background: transparent; border: 0; color: var(--green); font-size: 14.4px; font-weight: 700; padding: 7px 0 7px 8px; text-decoration: none; }
+    .text-button:hover { text-decoration: underline; }
+    .table-tools { align-items: center; display: flex; gap: 8px; }
+    .search-wrap { position: relative; }
+    .search-wrap svg { color: #89938d; height: 13px; left: 9px; position: absolute; top: 9px; width: 13px; }
+    .search-input { background: #fff; border: 1px solid #e8ece7; border-radius: 6px; font-size: 14.4px; outline: none; padding: 8px 9px 8px 28px; width: 150px; }
+    .search-input:focus, .form-control:focus { border-color: #8db19a; box-shadow: 0 0 0 3px rgba(46,109,83,.09); }
+    .filter-select { background: white; border: 1px solid #e8ece7; border-radius: 6px; color: #5c6861; font-size: 14.4px; padding: 8px 21px 8px 8px; }
+    .sort-button { background: transparent; border: 0; color: inherit; font: inherit; letter-spacing: inherit; padding: 0; text-transform: inherit; }
+    .sort-button:hover, .sort-button.active { color: var(--green); }
+    .sort-button .sort-arrow { display: inline-block; margin-left: 3px; }
+    .table-wrap { overflow-x: auto; }
+    .management-page .metrics { display: none; }
+    .management-page .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+    .management-page.management-view-customers #activity-panel,
+    .management-page.management-view-outstanding #activity-panel,
+    .management-page.management-view-payments-month #customers-panel,
+    .management-page.management-view-activities #customers-panel,
+    .management-page.management-view-customer-activities #customers-panel { display: none; }
+    .management-page.management-view-recycle-bin #customers-panel,
+    .management-page.management-view-recycle-bin #activity-panel { display: none; }
+    .management-page.management-view-customer-ratings #customers-panel,
+    .management-page.management-view-customer-ratings #activity-panel,
+    .management-page.management-view-customer-ratings #recycle-bin-panel { display: none; }
+    .management-page.management-view-orders #customers-panel,
+    .management-page.management-view-orders #activity-panel,
+    .management-page.management-view-orders #recycle-bin-panel,
+    .management-page.management-view-orders #customer-ratings-panel { display: none; }
+    #customer-ratings-panel { display: none; }
+    .management-page.management-view-customer-ratings #customer-ratings-panel { display: block; }
+    #orders-panel { display: none; }
+    .management-page.management-view-orders #orders-panel { display: block; }
+    .orders-summary { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 19px 14px; }
+    .orders-controls { align-items: flex-end; border-bottom: 1px solid #f0f2ef; display: flex; flex-wrap: wrap; gap: 10px; padding: 13px 19px; }
+    .orders-control { color: #65716a; display: grid; font-size: 13.2px; font-weight: 650; gap: 5px; }
+    .orders-method-note { color: #78827d; font-size: 13.2px; line-height: 1.5; margin: 0; padding: 0 19px 13px; }
+    .orders-empty { color: #8b948e; display: none; font-size: 15.6px; padding: 28px 15px; text-align: center; }
+    .orders-table { min-width: 1000px; }
+    .orders-status-menu select { background: white; border: 1px solid #e2e7e1; border-radius: 5px; color: #536258; font-size: 13.2px; padding: 5px 18px 5px 6px; }
+    .rating-controls { align-items: flex-end; border-bottom: 1px solid #f0f2ef; display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 19px; }
+    .rating-period-field { color: #65716a; display: grid; font-size: 13.2px; font-weight: 650; gap: 5px; }
+    .rating-period-field input { background: white; border: 1px solid #e2e7e1; border-radius: 6px; color: var(--ink); font: inherit; font-size: 14.4px; padding: 7px; }
+    .rating-weight-field { min-width: 220px; }
+    .rating-weight-field input[type="range"] { accent-color: var(--green); background: transparent; border: 0; padding: 0; width: 100%; }
+    .rating-weight-summary { display: flex; justify-content: space-between; }
+    .rating-sort { min-width: 185px; }
+    .rating-period-error { color: var(--red); flex-basis: 100%; font-size: 13.2px; min-height: 0; }
+    .rating-method-note { color: #78827d; font-size: 13.2px; line-height: 1.5; margin: 0; padding: 0 19px 13px; }
+    .rating-standing { border-radius: 20px; display: inline-flex; font-size: 13.2px; font-weight: 650; padding: 5px 8px; }
+    .rating-standing-clear { background: #eaf3ec; color: #3e7650; }
+    .rating-standing-watch { background: #fbf1e4; color: #a36a2d; }
+    .rating-standing-overdue { background: #f9eae8; color: #ad514b; }
+    .rating-standing-none { background: #f0f2ef; color: #78827d; }
+    .rating-empty { color: #8b948e; display: none; font-size: 15.6px; padding: 28px 15px; text-align: center; }
+    #recycle-bin-panel { display: none; }
+    .management-page.management-view-recycle-bin #recycle-bin-panel { display: block; }
+    .recycle-bin-list { display: grid; padding: 0 19px 12px; }
+    .recycle-bin-entry { align-items: center; border-top: 1px solid #f0f2ef; display: flex; gap: 16px; justify-content: space-between; padding: 13px 0; }
+    .recycle-bin-customer { color: #2c3730; display: inline-block; font-size: 15.6px; font-weight: 650; text-decoration: none; }
+    .recycle-bin-customer:hover { color: var(--green); text-decoration: underline; }
+    .recycle-bin-meta { color: #849087; font-size: 13.2px; line-height: 1.5; margin-top: 4px; }
+    .recycle-bin-actions { align-items: center; display: flex; flex: 0 0 auto; gap: 7px; }
+    .recycle-bin-empty { color: #8b948e; font-size: 15.6px; padding: 22px 19px; }
+    table { border-collapse: collapse; min-width: 590px; width: 100%; }
+    th { background: #fafbf9; border-bottom: 1px solid var(--line); color: #7d8780; font-size: 13.2px; font-weight: 650; letter-spacing: .55px; padding: 10px 12px; text-align: left; text-transform: uppercase; }
+    th:first-child, td:first-child { padding-left: 19px; }
+    td { border-bottom: 1px solid #f0f2ef; color: #455149; font-size: 14.4px; padding: 12px; white-space: nowrap; }
+    tr:last-child td { border-bottom: 0; }
+    .customer-cell { align-items: center; display: flex; gap: 9px; }
+    .customer-avatar { align-items: center; background: #edf2eb; border-radius: 50%; color: #516d59; display: flex; flex: 0 0 29px; font-size: 13.2px; font-weight: 700; height: 29px; justify-content: center; }
+    .customer-name { color: #2c3730; font-size: 14.4px; font-weight: 650; }
+    .customer-name-link { text-decoration: none; }
+    .customer-name-link:hover { color: var(--green); text-decoration: underline; }
+    .modal-heading h2 .customer-title-link { color: inherit; font: inherit; text-decoration: none; }
+    .modal-heading h2 .customer-title-link:hover { color: var(--green); text-decoration: underline; }
+    .customer-meta { color: #909992; font-size: 13.2px; margin-top: 3px; }
+    .items-cell { max-width: 190px; white-space: normal; }
+    .items-summary { color: #59665d; font-size: 14.4px; line-height: 1.45; }
+    .items-counts { color: #455149; font-size: 13.2px; font-weight: 700; margin-top: 3px; }
+    .history-button { background: transparent; border: 0; color: var(--green); font-size: 13.2px; font-weight: 700; margin-top: 4px; padding: 2px 0; }
+    .history-button:hover { text-decoration: underline; }
+    .amount { color: #36443b; font-variant-numeric: tabular-nums; font-weight: 650; }
+    .status { border-radius: 20px; display: inline-flex; font-size: 13.2px; font-weight: 650; padding: 5px 8px; }
+    .status-good { background: #eaf3ec; color: #3e7650; }
+    .status-due { background: #fbf1e4; color: #a36a2d; }
+    .status-late { background: #f9eae8; color: #ad514b; }
+    .row-action { background: transparent; border: 0; color: #89938d; font-size: 22.8px; padding: 2px 5px; }
+    .row-action:hover { color: var(--green); }
+    .row-actions { align-items: center; display: flex; gap: 4px; }
+    .row-action.delete { color: var(--red); font-size: 20.4px; }
+    .row-action.delete:hover { color: #8e302a; }
+    .empty-state { color: #8b948e; display: none; font-size: 15.6px; padding: 28px 15px; text-align: center; }
+
+    .activity-list { padding: 0 19px 10px; }
+    .activity-item { display: flex; gap: 10px; padding: 13px 0; }
+    .activity-item + .activity-item { border-top: 1px solid #f0f2ef; }
+    .activity-symbol { align-items: center; background: #edf3ee; border-radius: 8px; color: var(--green); display: flex; flex: 0 0 29px; height: 29px; justify-content: center; }
+    .activity-symbol.payment { background: #edf2f8; color: #5a7395; }
+    .activity-symbol.reminder { background: #fbf1e4; color: #a36a2d; }
+    .activity-symbol.order { background: var(--orange-pale); color: var(--orange); }
+    .activity-symbol svg { height: 14px; width: 14px; }
+    .activity-copy { min-width: 0; }
+    .activity-text { color: #445148; font-size: 14.4px; line-height: 1.5; }
+    .activity-text strong { color: #2e3932; font-weight: 700; }
+    .activity-meta { color: #909992; font-size: 13.2px; margin-top: 4px; }
+    .activity-amount { color: #43724f; font-size: 14.4px; font-weight: 700; margin-left: auto; padding-left: 4px; white-space: nowrap; }
+    .activity-amount.neutral { color: #7e8881; }
+    .activity-amount.order-amount { color: var(--orange); }
+    .activity-item.order-delivered .activity-symbol.order { background: var(--green-pale); color: var(--green); }
+    .activity-item.order-activity .activity-text { color: var(--orange); }
+    .activity-item.order-delivered .activity-text { color: var(--green); }
+    .order-status { color: var(--orange); font-weight: 700; }
+    .activity-item.order-delivered .order-status { color: var(--green); }
+    .activity-item.order-delivered .activity-amount.order-amount { color: var(--green); }
+    .order-delivery-toggle { align-items: center; color: #68756c; display: inline-flex; flex: 0 0 auto; font-size: 13.2px; gap: 5px; }
+    .order-delivery-toggle input { accent-color: var(--green); margin: 0; }
+    .activity-edit, .activity-delete { align-self: center; background: transparent; border: 0; font-size: 13.2px; font-weight: 700; padding: 5px 0 5px 5px; }
+    .activity-edit { color: var(--green); }
+    .activity-delete { color: var(--red); }
+    .activity-edit:hover, .activity-delete:hover { text-decoration: underline; }
+    .activity-empty { color: #8b948e; font-size: 15.6px; padding: 25px 0; text-align: center; }
+    #customer-activity-summary, #customer-activity-range { display: none; }
+    .management-page.management-view-customer-activities #customer-activity-summary { display: grid; }
+    .management-page.management-view-activities #customer-activity-range,
+    .management-page.management-view-customer-activities #customer-activity-range { display: flex; }
+    .management-page.management-view-customer-activities #activity-view-indicator { display: none; }
+    .customer-activity-summary { gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 19px 14px; }
+    .customer-activity-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: flex-end; }
+    .customer-activity-actions button[hidden] { display: none; }
+    .customer-activity-stat { background: #fafbf9; border: 1px solid #edf0eb; border-radius: 8px; padding: 12px; }
+    .customer-activity-stat span { color: #78827d; display: block; font-size: 13.2px; }
+    .customer-activity-stat strong { color: #2c3730; display: block; font-size: 19.2px; margin-top: 6px; }
+    .customer-payment-button { background: transparent; border: 0; color: var(--green); cursor: pointer; font-size: 13.2px; font-weight: 700; margin-top: 7px; padding: 0; }
+    .customer-payment-button:hover { text-decoration: underline; }
+    .customer-payment-button[hidden] { display: none; }
+    #customer-total-purchased { color: #3561a0; font-weight: 800; }
+    #customer-total-received { color: var(--green); font-weight: 800; }
+    #customer-total-owing { color: var(--red); font-size: clamp(21.6px, 2.16vw, 26.4px); font-weight: 850; }
+    #customer-total-order-owing { color: var(--orange); font-weight: 800; }
+    .customer-activity-summary-note { color: #849087; font-size: 13.2px; grid-column: 1 / -1; margin: 0; }
+    .customer-activity-range { align-items: flex-end; border-top: 1px solid #f0f2ef; flex-wrap: wrap; gap: 9px; padding: 13px 19px; }
+    .activity-range-field { color: #65716a; display: grid; font-size: 13.2px; font-weight: 650; gap: 5px; }
+    .activity-range-field input { background: #fff; border: 1px solid #e2e7e1; border-radius: 6px; color: var(--ink); font: inherit; font-size: 14.4px; padding: 7px; }
+    .activity-range-field select { min-width: 130px; }
+    .activity-range-clear, .activity-range-share { min-height: 31px; }
+    .activity-range-error { color: var(--red); flex-basis: 100%; font-size: 13.2px; min-height: 0; }
+
+    .bottom-note { align-items: flex-start; background: #eef3ee; border: 1px solid #e5ece5; border-radius: 8px; color: #637368; display: flex; font-size: 14.4px; gap: 9px; line-height: 1.55; margin-top: 17px; padding: 11px 13px; }
+    .bottom-note svg { color: var(--green); flex: 0 0 14px; height: 14px; margin-top: 1px; }
+    .bottom-note strong { color: #435b49; }
+
+    .modal-backdrop { align-items: center; background: rgba(22,34,27,.45); display: none; inset: 0; justify-content: center; padding: 18px; position: fixed; z-index: 5; }
+    .modal-backdrop.open { display: flex; }
+    .backup-prompt-backdrop { z-index: 6; }
+    .backup-prompt-setting { align-items: center; display: flex; gap: 7px; }
+    .modal { background: white; border-radius: 12px; box-shadow: var(--shadow); max-height: 90vh; max-width: 450px; overflow-y: auto; padding: 23px; width: 100%; }
+    .modal-heading { align-items: flex-start; display: flex; justify-content: space-between; margin-bottom: 20px; }
+    .modal-heading h2 { font-size: 22.8px; letter-spacing: -.4px; margin: 0; }
+    .modal-heading p { color: var(--muted); font-size: 14.4px; line-height: 1.5; margin: 6px 0 0; }
+    .close-button { background: transparent; border: 0; color: #7b867e; font-size: 27.6px; line-height: 1; padding: 0 2px; }
+    .form-grid { display: grid; gap: 13px; grid-template-columns: 1fr 1fr; }
+    .form-field { display: grid; gap: 6px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { color: #4d5a51; font-size: 14.4px; font-weight: 650; }
+    .form-control { background: white; border: 1px solid #dfe5df; border-radius: 6px; color: var(--ink); font-size: 15.6px; outline: none; padding: 10px; width: 100%; }
+    textarea.form-control { min-height: 78px; resize: vertical; }
+    .form-hint { color: #87918a; font-size: 13.2px; line-height: 1.5; }
+    .customer-suggestions { background: white; border: 1px solid #dfe5df; border-radius: 7px; box-shadow: var(--shadow); max-height: 190px; overflow-y: auto; }
+    .customer-suggestions[hidden] { display: none; }
+    .customer-suggestion { background: white; border: 0; color: var(--ink); cursor: pointer; display: grid; gap: 3px; padding: 9px 10px; text-align: left; width: 100%; }
+    .customer-suggestion:hover, .customer-suggestion.active { background: #f0f5f0; }
+    .customer-suggestion-name { font-size: 15.6px; font-weight: 650; }
+    .customer-suggestion-meta, .customer-suggestion-empty { color: var(--muted); font-size: 13.2px; }
+    .customer-suggestion-empty { padding: 10px; }
+    .purchase-item-list { display: grid; gap: 8px; }
+    .purchase-item-row { align-items: end; display: grid; gap: 7px; grid-template-columns: minmax(0, 1fr) minmax(105px, .7fr) auto; }
+    .purchase-item-actions { align-items: center; display: flex; padding-bottom: 5px; }
+    .purchase-item-remove, .purchase-item-add { background: white; border: 1px solid #e2e7e1; border-radius: 6px; color: #536258; font-size: 14.4px; font-weight: 650; min-height: 34px; padding: 0 9px; }
+    .purchase-item-remove { color: var(--red); }
+    .purchase-item-remove:disabled, .purchase-item-add:disabled { cursor: not-allowed; opacity: .5; }
+    .purchase-item-add { justify-self: start; }
+    .form-error { color: var(--red); display: none; font-size: 14.4px; grid-column: 1 / -1; }
+    .form-error.visible { display: block; }
+    .purchase-history { display: grid; gap: 10px; grid-column: 1 / -1; }
+    .purchase-record { border: 1px solid var(--line); border-radius: 7px; padding: 11px 12px; }
+    .purchase-record-top { align-items: center; display: flex; justify-content: space-between; gap: 10px; }
+    .purchase-record-date { color: var(--muted); font-size: 13.2px; }
+    .purchase-record-amount { color: var(--green); font-size: 14.4px; font-weight: 700; }
+    .purchase-record-items { color: #37443b; font-size: 15.6px; line-height: 1.55; margin-top: 7px; white-space: pre-line; }
+    .purchase-item-record { align-items: center; display: flex; justify-content: space-between; gap: 8px; white-space: normal; }
+    .purchase-item-delete { flex: 0 0 auto; margin-top: 0; }
+    .purchase-record-delete { background: transparent; border: 0; color: var(--red); font-size: 13.2px; font-weight: 700; margin-top: 9px; padding: 2px 0; }
+    .purchase-record-delete:hover { text-decoration: underline; }
+    .purchase-record-edit { display: block; margin-top: 9px; }
+    .purchase-history-empty { color: var(--muted); font-size: 15.6px; padding: 15px 0; }
+    .modal-actions { border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; margin-top: 19px; padding-top: 15px; }
+    .toast { background: #243f31; border-radius: 7px; bottom: 20px; box-shadow: var(--shadow); color: white; font-size: 15.6px; opacity: 0; padding: 11px 15px; pointer-events: none; position: fixed; right: 20px; transform: translateY(8px); transition: opacity .2s, transform .2s; z-index: 10; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1050px) {
+      .sidebar { flex-basis: 210px; }
+      .topbar { padding: 0 25px; }
+      .content { padding: 30px 25px; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dashboard-grid { grid-template-columns: minmax(0, 1.4fr) minmax(260px, .9fr); }
+      .customer-activity-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .orders-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .app-shell { display: block; }
+      .sidebar { flex: none; min-height: 0; padding: 10px 12px 8px; }
+      body.sidebar-collapsed .sidebar { display: none; }
+      .brand { display: flex; justify-content: flex-start; padding: 0; }
+      .brand-logo { height: 38px; max-width: 100%; object-fit: contain; width: auto; }
+      .nav-label, .sidebar-spacer, .privacy-card, .company-contact-card, .sidebar-foot { display: none; }
+      .nav-list { display: grid; gap: 4px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-top: 8px; }
+      .nav-item { justify-content: flex-start; min-height: 44px; min-width: 0; padding: 9px 10px; white-space: normal; }
+      .nav-text { display: inline; }
+      .nav-icon { height: 18px; width: 18px; }
+      .topbar { height: 56px; padding: 0 14px; }
+      .topbar-left { gap: 8px; }
+      .content { padding: 20px 14px 30px; }
+      .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
+      .panel-header { align-items: flex-start; gap: 10px; }
+      .table-wrap { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: thin; }
+      .activity-item { align-items: flex-start; flex-wrap: wrap; }
+      .activity-copy { flex: 1 1 calc(100% - 39px); }
+    }
+    @media (max-width: 520px) {
+      body { font-weight: 600; min-width: 0; }
+      .subtitle, .panel-subtitle, .metric-note, .customer-meta, .activity-text, .activity-meta,
+      .form-hint, .backup-note, .recycle-bin-meta, .customer-activity-summary-note,
+      .orders-method-note, .rating-method-note { font-weight: 600; }
+      .page-heading { align-items: flex-start; flex-direction: column; gap: 16px; margin-bottom: 20px; }
+      .page-heading > div:last-child, .heading-actions { width: 100%; }
+      .heading-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .heading-actions .button { min-height: 44px; padding: 7px; white-space: normal; }
+      .heading-actions .button:last-of-type { grid-column: 1 / -1; }
+      .backup-note { text-align: left; }
+      .metrics { gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metric-card { min-height: 105px; padding: 12px; }
+      .metric-label { font-size: 13.2px; }
+      .metric-value { font-size: 24px; }
+      .topbar { gap: 8px; padding: 0 11px; }
+      .breadcrumb-context { display: none; }
+      .topbar-right { gap: 7px; }
+      .breadcrumb, .local-status { font-size: 13.2px; }
+      .outstanding-indicator { font-size: 12px; padding: 6px 7px; }
+      .avatar { flex: 0 0 29px; height: 29px; width: 29px; }
+      .panel-header { flex-direction: column; padding: 14px; }
+      .table-tools { display: grid; gap: 7px; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+      .search-wrap { grid-column: 1 / -1; }
+      .search-input, .filter-select { font-size: 21.6px; min-height: 42px; width: 100%; }
+      .table-wrap { overflow: visible; }
+      .table-wrap table { display: block; min-width: 0; width: 100%; }
+      .table-wrap thead { clip: rect(0, 0, 0, 0); clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+      .table-wrap tbody { display: grid; gap: 9px; }
+      .table-wrap tbody tr { background: white; border: 1px solid #e8ebe6; border-radius: 8px; display: block; padding: 4px 12px; }
+      .table-wrap tbody td { align-items: flex-start; border-bottom: 1px solid #f0f2ef; display: grid; font-size: 14.4px; gap: 8px; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); line-height: 1.35; overflow-wrap: anywhere; padding: 8px 0; white-space: normal; }
+      .table-wrap tbody td:first-child { padding-left: 0; }
+      .table-wrap tbody td:last-child { border-bottom: 0; }
+      .table-wrap tbody td::before { color: #65716a; font-weight: 700; }
+      #customers-panel .table-wrap td:nth-child(1)::before { content: "Customer"; }
+      #customers-panel .table-wrap td:nth-child(2)::before { content: "Items"; }
+      #customers-panel .table-wrap td:nth-child(3)::before { content: "Price"; }
+      #customers-panel .table-wrap td:nth-child(4)::before { content: "Amount paid"; }
+      #customers-panel .table-wrap td:nth-child(5)::before { content: "Outstanding balance"; }
+      #customers-panel .table-wrap td:nth-child(6)::before { content: "Next due"; }
+      #customers-panel .table-wrap td:nth-child(7)::before { content: "Status"; }
+      #customers-panel .table-wrap td:nth-child(8)::before { content: "Actions"; }
+      #orders-panel .table-wrap td:nth-child(1)::before { content: "Customer"; }
+      #orders-panel .table-wrap td:nth-child(2)::before { content: "Order"; }
+      #orders-panel .table-wrap td:nth-child(3)::before { content: "Order date"; }
+      #orders-panel .table-wrap td:nth-child(4)::before { content: "Status"; }
+      #orders-panel .table-wrap td:nth-child(5)::before { content: "Order total"; }
+      #orders-panel .table-wrap td:nth-child(6)::before { content: "Amount paid"; }
+      #orders-panel .table-wrap td:nth-child(7)::before { content: "Customer fulfillment"; }
+      #orders-panel .table-wrap td:nth-child(8)::before { content: "Actions"; }
+      #orders-panel .table-wrap td:last-child { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+      #orders-panel .table-wrap td:last-child::before { flex: 0 0 37.5%; }
+      #orders-panel .table-wrap td:last-child button { white-space: normal; }
+      #customer-ratings-panel .table-wrap td:nth-child(1)::before { content: "Customer"; }
+      #customer-ratings-panel .table-wrap td:nth-child(2)::before { content: "Patronage"; }
+      #customer-ratings-panel .table-wrap td:nth-child(3)::before { content: "Repayment rate"; }
+      #customer-ratings-panel .table-wrap td:nth-child(4)::before { content: "Owing"; }
+      #customer-ratings-panel .table-wrap td:nth-child(5)::before { content: "Weighted rating"; }
+      #customer-ratings-panel .table-wrap td:nth-child(6)::before { content: "Credit standing"; }
+      .search-wrap svg { top: 14px; }
+      .button { min-height: 44px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-field.full { grid-column: auto; }
+      .form-control { font-size: 21.6px; min-height: 42px; }
+      .purchase-item-row { grid-template-columns: minmax(0, 1fr) minmax(75px, .8fr); }
+      .purchase-item-actions { grid-column: 1 / -1; justify-content: flex-start; padding-bottom: 0; }
+      .purchase-item-record { align-items: flex-start; flex-wrap: wrap; }
+      .purchase-item-remove, .purchase-item-add { min-height: 42px; padding: 0 7px; }
+      .modal-backdrop { padding: 8px; }
+      .modal { max-height: calc(100vh - 16px); padding: 18px; }
+      .modal-actions { flex-wrap: wrap; }
+      .modal-actions .button { flex: 1; }
+      .activity-amount, .order-status-menu { margin-left: 39px; }
+      .activity-edit, .activity-delete { min-height: 40px; }
+      .bottom-note { font-size: 14.4px; }
+      .recycle-bin-entry { align-items: flex-start; flex-direction: column; }
+      .recycle-bin-actions { flex-wrap: wrap; }
+      .customer-activity-summary { gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-left: 12px; padding-right: 12px; }
+      .customer-activity-stat { padding: 9px; }
+      .customer-activity-stat strong { font-size: 15.6px; }
+      #customer-total-owing { font-size: 18px; }
+      .customer-activity-range { padding-left: 12px; padding-right: 12px; }
+      .customer-activity-actions { justify-content: flex-start; }
+      .activity-range-field { flex: 1 1 calc(50% - 9px); }
+      .activity-range-field input, .activity-range-field select { font-size: 21.6px; min-height: 42px; width: 100%; }
+      .orders-controls { align-items: stretch; flex-direction: column; }
+      .orders-controls > * { width: 100%; }
+      .rating-controls { align-items: stretch; flex-direction: column; }
+      .rating-controls > * { width: 100%; }
+    }
+  </style>
+</head>
+<body class="management-page" data-page="management">
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar">
+      <div class="brand">
+        <img class="brand-logo" src="assets/ethereal-collections-logo.png" alt="Ethereal Collections and Fashion Empire">
+      </div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <a class="nav-item" href="index.html">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="nav-text">Overview</span>
+        </a>
+        <a class="nav-item active" href="management.html" aria-current="page">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0M16 5.2a3.5 3.5 0 0 1 0 6.7m2 2.2a6.2 6.2 0 0 1 3.2 5.4"/></svg></span><span class="nav-text">Management</span>
+        </a>
+        <a class="nav-item" href="management.html?view=customer-ratings" id="customer-ratings-nav">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5m0 14h16"/><path d="m7 15 4-4 3 2 5-6"/><path d="M16 7h3v3"/></svg></span><span class="nav-text">Customer ratings</span>
+        </a>
+        <a class="nav-item" href="management.html?view=recycle-bin">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5"/></svg></span><span class="nav-text">Recycle bin</span>
+        </a>
+        <form action="/logout" method="post">
+          <button class="nav-item" type="submit">
+            <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span class="nav-text">Sign out</span>
+          </button>
+        </form>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="privacy-card">
+        <div class="privacy-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M12 3 4.5 6v5.5c0 4.5 3.2 7.7 7.5 9.5 4.3-1.8 7.5-5 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg> Your records stay yours</div>
+        <p>Records stay in this browser. Download backups regularly or choose a folder for automatic backups.</p>
+      </div>
+      <div class="company-contact-card">
+        <strong>Ethereal Collections</strong>
+        <a href="https://wa.me/2348038037266" target="_blank" rel="noopener">WhatsApp: 08038037266</a>
+        <a href="mailto:etherealcollections25@gmail.com">etherealcollections25@gmail.com</a>
+      </div>
+      <div class="sidebar-foot">Private workspace · Local only</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Collapse sidebar" aria-controls="app-sidebar" aria-expanded="true" title="Collapse sidebar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="breadcrumb"><span class="breadcrumb-context">Workspace <span aria-hidden="true">/</span></span> <strong id="breadcrumb-label">Management</strong></div>
+        </div>
+        <div class="topbar-right"><span class="local-status" id="local-status" role="status" aria-live="polite">Stored locally</span><div class="avatar" aria-label="Ethereal Collections">EC</div><div class="outstanding-indicator" id="header-outstanding" role="status" hidden></div></div>
+      </header>
+
+      <div class="content">
+        <section class="page-heading">
+          <div>
+            <p class="eyebrow">Customer and account administration</p>
+            <h1 id="page-title">Management</h1>
+            <p class="subtitle" id="today-label">Manage customer records, credit accounts, payments and activity.</p>
+          </div>
+          <div>
+            <div class="heading-actions">
+              <button class="button button-secondary" type="button" id="log-activity-button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14m-7-7h14"/></svg> Log activity
+              </button>
+              <button class="button button-primary" type="button" id="add-customer-button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14m-7-7h14"/></svg> Add customer
+              </button>
+              <button class="button button-secondary" type="button" id="export-backup-button">Download backup</button>
+              <button class="button button-secondary" type="button" id="restore-backup-button">Restore backup</button>
+              <button class="button button-secondary" type="button" id="backup-folder-button">Choose backup folder</button>
+              <input id="restore-backup-file" type="file" accept="application/json,.json" hidden>
+            </div>
+            <p class="backup-note">Choose a folder for automatic backups after each change. The five newest backups are kept.</p>
+            <label class="backup-note backup-prompt-setting"><input type="checkbox" id="backup-prompt-enabled" checked> Ask about backup/restore at startup and warn before leaving</label>
+          </div>
+        </section>
+
+        <section class="metrics" aria-label="Business summary">
+          <a class="metric-card metric-link" href="management.html?view=customers" aria-label="View all customers">
+            <div class="metric-top"><div class="metric-label">Total customers</div><div class="metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.5"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0m1-12.5a3.5 3.5 0 0 1 0 6.8"/></svg></div></div>
+            <div class="metric-value" id="metric-customers">—</div><div class="metric-note">Active customer records</div>
+          </a>
+          <a class="metric-card metric-link" href="management.html?view=outstanding" aria-label="View all outstanding customer balances">
+            <div class="metric-top"><div class="metric-label">Outstanding balance</div><div class="metric-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-14 5h4"/></svg></div></div>
+            <div class="metric-value" id="metric-balance">—</div><div class="metric-note">Across all customer accounts</div>
+          </a>
+          <a class="metric-card metric-link" href="management.html?view=payments-month" aria-label="View this month's payment activity">
+            <div class="metric-top"><div class="metric-label">Payments this month</div><div class="metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h15m-6-6 6 6-6 6"/><path d="M5 5v14"/></svg></div></div>
+            <div class="metric-value" id="metric-payments">—</div><div class="metric-note">Recorded in this workspace</div>
+          </a>
+          <article class="metric-card">
+            <div class="metric-top"><div class="metric-label">Needs attention</div><div class="metric-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg></div></div>
+            <div class="metric-value" id="metric-attention">—</div><div class="metric-note">Accounts marked overdue</div>
+          </article>
+        </section>
+
+        <section class="dashboard-grid">
+          <article class="panel" id="customers-panel">
+            <div class="panel-header">
+              <div><h2 class="panel-title" id="customer-panel-title">Customers &amp; credit accounts</h2><p class="panel-subtitle">Search, filter, sort, review history and record payments</p></div>
+              <div class="table-tools">
+                <div class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input class="search-input" type="search" id="customer-search" placeholder="Search customers…" aria-label="Search customers"></div>
+                <select class="filter-select" id="status-filter" aria-label="Filter by status"><option value="all">All status</option><option value="Current">Current</option><option value="Due soon">Due soon</option><option value="Overdue">Overdue</option></select>
+                <select class="filter-select" id="customer-sort" aria-label="Sort customers">
+                  <option value="name-asc">Name A-Z</option>
+                  <option value="name-desc">Name Z-A</option>
+                  <option value="price-desc">Highest price</option>
+                  <option value="price-asc">Lowest price</option>
+                  <option value="paid-desc">Most paid</option>
+                  <option value="paid-asc">Least paid</option>
+                  <option value="balance-desc">Highest balance</option>
+                  <option value="balance-asc">Lowest balance</option>
+                  <option value="due-asc">Due date earliest</option>
+                  <option value="due-desc">Due date latest</option>
+                  <option value="status-asc">Status priority</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th><button class="sort-button" type="button" data-sort="name">Customer <span class="sort-arrow"></span></button></th>
+                  <th>Items</th>
+                  <th><button class="sort-button" type="button" data-sort="price">Price <span class="sort-arrow"></span></button></th>
+                  <th><button class="sort-button" type="button" data-sort="paid">Amount paid <span class="sort-arrow"></span></button></th>
+                  <th><button class="sort-button" type="button" data-sort="balance">Outstanding balance <span class="sort-arrow"></span></button></th>
+                  <th><button class="sort-button" type="button" data-sort="due">Next due <span class="sort-arrow"></span></button></th>
+                  <th><button class="sort-button" type="button" data-sort="status">Status <span class="sort-arrow"></span></button></th>
+                  <th></th>
+                </tr></thead>
+                <tbody id="customer-rows"></tbody>
+              </table>
+              <div class="empty-state" id="customer-empty">No matching customers. Try another search or add a customer.</div>
+            </div>
+          </article>
+
+          <article class="panel" id="activity-panel">
+            <div class="panel-header">
+              <div><h2 class="panel-title" id="activity-panel-title">Full activity log</h2><p class="panel-subtitle">Review and edit recorded customer activity</p></div>
+              <div class="customer-activity-actions">
+                <span class="text-button" id="activity-view-indicator">All activity shown</span>
+                <button class="text-button" id="customer-edit-name" type="button" hidden>Edit customer name</button>
+                <button class="text-button" id="customer-record-order" type="button" hidden>Record order</button>
+                <button class="text-button" id="customer-share-jpeg" type="button" hidden>Statement JPEG</button>
+                <button class="text-button" id="customer-share-pdf" type="button" hidden>Statement PDF</button>
+              </div>
+            </div>
+            <div class="customer-activity-summary" id="customer-activity-summary">
+              <div class="customer-activity-stat"><span>Total purchased</span><strong id="customer-total-purchased">—</strong></div>
+              <div class="customer-activity-stat"><span>Total received</span><strong id="customer-total-received">—</strong><button class="customer-payment-button" id="customer-record-payment" type="button" hidden>Record payment</button></div>
+              <div class="customer-activity-stat"><span>Total owing</span><strong id="customer-total-owing">—</strong></div>
+              <div class="customer-activity-stat"><span>Outstanding orders</span><strong id="customer-total-order-owing">—</strong></div>
+              <p class="customer-activity-summary-note">Outstanding orders are included in total owing. Activity filters affect the list and activity exports, not these account totals.</p>
+            </div>
+            <div class="customer-activity-range" id="customer-activity-range" aria-label="Filter activities">
+              <label class="activity-range-field">Activity type
+                <select class="filter-select" id="activity-type-filter" aria-label="Filter activities by type">
+                  <option value="all">All activities</option>
+                  <option value="order">Orders</option>
+                  <option value="payment">Payments</option>
+                  <option value="purchase">Purchases</option>
+                  <option value="reminder">Reminders</option>
+                  <option value="note">Notes</option>
+                </select>
+              </label>
+              <label class="activity-range-field">From<input type="date" id="activity-range-start"></label>
+              <label class="activity-range-field">To<input type="date" id="activity-range-end"></label>
+              <button class="button button-secondary activity-range-clear" type="button" id="clear-activity-range">Clear filters</button>
+              <button class="button button-secondary activity-range-share" id="customer-share-activities-jpeg" type="button" hidden>Share activities JPEG</button>
+              <button class="button button-secondary activity-range-share" id="customer-share-activities-pdf" type="button" hidden>Share activities PDF</button>
+              <div class="activity-range-error" id="activity-range-error" role="alert" aria-live="polite"></div>
+            </div>
+            <div class="activity-list" id="activity-list"></div>
+          </article>
+          <article class="panel" id="orders-panel">
+            <div class="panel-header">
+              <div><h2 class="panel-title">Orders</h2><p class="panel-subtitle">Track order status, payments and fulfillment by customer.</p></div>
+            </div>
+            <div class="orders-summary">
+              <div class="customer-activity-stat"><span>In progress</span><strong id="orders-in-progress">0</strong></div>
+              <div class="customer-activity-stat"><span>Completed</span><strong id="orders-completed">0</strong></div>
+              <div class="customer-activity-stat"><span>Amount paid to orders</span><strong id="orders-total-paid">—</strong></div>
+              <div class="customer-activity-stat"><span>Overall fulfillment</span><strong id="orders-fulfillment-rate">—</strong></div>
+            </div>
+            <div class="orders-controls" aria-label="Filter and sort orders">
+              <label class="orders-control">Order status
+                <select class="filter-select" id="orders-status-filter" aria-label="Filter orders by status">
+                  <option value="all">All orders</option>
+                  <option value="in-progress">In progress</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </label>
+              <label class="orders-control">Sort by
+                <select class="filter-select" id="orders-sort" aria-label="Sort orders">
+                  <option value="in-progress">In progress first</option>
+                  <option value="completed">Completed first</option>
+                  <option value="paid-desc">Amount paid: highest first</option>
+                  <option value="paid-asc">Amount paid: lowest first</option>
+                  <option value="fulfillment-desc">Customer fulfillment: highest first</option>
+                  <option value="fulfillment-asc">Customer fulfillment: lowest first</option>
+                </select>
+              </label>
+            </div>
+            <p class="orders-method-note">Customer fulfillment is the share of that customer’s recorded orders marked completed. Overall fulfillment is completed orders divided by all recorded orders.</p>
+            <div class="table-wrap">
+              <table class="orders-table">
+                <thead><tr><th>Customer</th><th>Order</th><th>Order date</th><th>Status</th><th>Order total</th><th>Amount paid</th><th>Customer fulfillment</th><th></th></tr></thead>
+                <tbody id="order-rows"></tbody>
+              </table>
+              <div class="orders-empty" id="orders-empty">No orders recorded yet.</div>
+            </div>
+          </article>
+          <article class="panel" id="recycle-bin-panel">
+            <div class="panel-header">
+              <div><h2 class="panel-title">Recycle bin</h2><p class="panel-subtitle">Deleted customers are kept for 60 days, then removed automatically.</p></div>
+            </div>
+            <div class="recycle-bin-list" id="recycle-bin-list"></div>
+            <div class="recycle-bin-empty" id="recycle-bin-empty" hidden>The recycle bin is empty.</div>
+          </article>
+          <article class="panel" id="customer-ratings-panel">
+            <div class="panel-header">
+              <div><h2 class="panel-title">Customer ratings</h2><p class="panel-subtitle">Compare recorded purchases, repayments and account standing over a chosen period.</p></div>
+            </div>
+            <div class="rating-controls" aria-label="Customer rating filters">
+              <label class="rating-period-field">From<input type="date" id="rating-range-start" required></label>
+              <label class="rating-period-field">To<input type="date" id="rating-range-end" required></label>
+              <label class="rating-period-field">Sort by
+                <select class="filter-select rating-sort" id="rating-sort" aria-label="Sort customer ratings">
+                  <option value="score-desc">Highest weighted rating</option>
+                  <option value="score-asc">Lowest weighted rating</option>
+                  <option value="standing-best">Best standing first</option>
+                  <option value="standing-risk">Most at risk first</option>
+                  <option value="patronage-desc">Highest patronage</option>
+                  <option value="patronage-asc">Lowest patronage</option>
+                  <option value="repayment-desc">Highest repayment rate</option>
+                  <option value="repayment-asc">Lowest repayment rate</option>
+                  <option value="owing-desc">Highest owing</option>
+                  <option value="owing-asc">Lowest owing</option>
+                  <option value="name-asc">Customer name A-Z</option>
+                </select>
+              </label>
+              <label class="rating-period-field rating-weight-field" for="rating-patronage-weight">
+                Score weights
+                <span class="rating-weight-summary"><span>Patronage <output id="rating-patronage-weight-value">50%</output></span><span>Repayment <output id="rating-repayment-weight-value">50%</output></span></span>
+                <input type="range" id="rating-patronage-weight" min="0" max="100" step="5" value="50" aria-label="Patronage share of combined rating">
+              </label>
+              <div class="rating-period-error" id="rating-period-error" role="alert" aria-live="polite"></div>
+            </div>
+            <p class="rating-method-note">The weighted rating combines patronage volume (each customer’s purchase value relative to the highest in this period) with repayment rate. Adjust the patronage share; repayment receives the remaining share. Scores range from 0 to 100. Repayment is based on dated payment records by the period end. Owing is the unpaid purchase amount in the selected period. Credit standing is shown separately and reflects unpaid period purchases and due dates. “No period purchases” means there is no rating basis in this range; this is not a credit-bureau score.</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Customer</th><th>Patronage</th><th>Repayment rate</th><th>Owing</th><th>Weighted rating</th><th>Credit standing</th></tr></thead>
+                <tbody id="customer-rating-rows"></tbody>
+              </table>
+              <div class="rating-empty" id="customer-rating-empty">No customer records to rate yet.</div>
+            </div>
+          </article>
+        </section>
+
+        <div class="bottom-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+          <div><strong>Records, not a credit check.</strong> A recorded credit purchase or priced customer order adds to the customer's balance; balances and statuses come from information entered here. This app does not access credit bureaus, verify identity, set credit limits, or track anyone in the background. Records stay in this browser; download backups regularly or choose a folder for automatic backups. Do not enter sensitive IDs or confidential financial details. For authorized business use; follow applicable privacy and credit-reporting laws.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modal-backdrop" role="presentation">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-heading">
+        <div><h2 id="modal-title">Add customer</h2><p id="modal-description">Keep the details you need to manage this account.</p></div>
+        <button class="close-button" id="modal-close" type="button" aria-label="Close dialog">&times;</button>
+      </div>
+      <form id="modal-form">
+        <div class="form-grid" id="modal-fields"></div>
+        <div class="form-error" id="form-error" role="alert"></div>
+        <div class="modal-actions">
+          <button class="button button-secondary" type="button" id="modal-cancel">Cancel</button>
+          <button class="button button-primary" type="submit" id="modal-submit">Save customer</button>
+        </div>
+      </form>
+    </section>
+  </div>
+  <div class="modal-backdrop backup-prompt-backdrop" id="backup-prompt-backdrop" role="presentation">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="backup-prompt-title" aria-describedby="backup-prompt-description">
+      <div class="modal-heading">
+        <div><h2 id="backup-prompt-title">Back up or restore?</h2><p id="backup-prompt-description">Would you like to download a backup or restore records from a backup file?</p></div>
+      </div>
+      <div class="modal-actions">
+        <button class="button button-secondary" type="button" id="startup-restore-button">Restore backup</button>
+        <button class="button button-secondary" type="button" id="startup-backup-button">Download backup</button>
+        <button class="button button-primary" type="button" id="startup-backup-dismiss">Not now</button>
+      </div>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="ethereal.js" defer></script>
+</body>
+</html>
