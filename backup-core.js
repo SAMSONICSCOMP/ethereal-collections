@@ -12,5 +12,5 @@
 
   const api = { createBackupPayload };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else window.EtherealOneDriveBackupCore = api;
+  else window.EtherealBackupCore = api;
 })();

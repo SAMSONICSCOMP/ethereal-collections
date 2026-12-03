@@ -103,7 +103,7 @@
       const requestedManagementView = managementParams.get("view");
       const requestedCustomerId = managementParams.get("customerId");
       const managementView = document.body.dataset.page === "management" &&
-        ["customers", "outstanding", "payments-month", "activities", "customer-activities", "customer-ratings", "orders", "recycle-bin"].includes(requestedManagementView)
+        ["customers", "outstanding", "overdue", "payments-month", "payments-week", "activities", "customer-activities", "customer-ratings", "orders", "recycle-bin"].includes(requestedManagementView)
         ? requestedManagementView
         : "all";
       if (managementView !== "all") document.body.classList.add(`management-view-${managementView}`);
@@ -352,7 +352,10 @@
             .join(" ");
           const matchesTerm = `${customer.name} ${customer.phone || ""} ${customer.email || ""} ${purchasedItems}`.toLowerCase().includes(term);
           const hasOutstandingBalance = managementView !== "outstanding" || Number(customer.balance) > 0;
-          return matchesTerm && hasOutstandingBalance && (status === "all" || customer.status === status);
+          const matchesStatus = managementView === "overdue"
+            ? customer.status === "Overdue"
+            : status === "all" || customer.status === status;
+          return matchesTerm && hasOutstandingBalance && matchesStatus;
         });
         const [sortKey, sortDirection] = customerSort.split("-");
         const statusPriority = { "Overdue": 0, "Due soon": 1, "Current": 2 };
@@ -722,8 +725,12 @@
         const archivedCustomerEntry = managementView === "customer-activities" && !selectedCustomer
           ? recycleBinEntryByCustomerId(requestedCustomerId)
           : null;
+        const weekStart = dateOffset(-6);
+        const weekEnd = dateOffset(0);
         const activities = managementView === "payments-month"
           ? state.activities.filter((activity) => activity.type === "payment" && activity.date.startsWith(monthKey))
+          : managementView === "payments-week"
+            ? state.activities.filter((activity) => activity.type === "payment" && activity.date >= weekStart && activity.date <= weekEnd)
           : managementView === "customer-activities"
             ? selectedCustomer
               ? state.activities.filter((activity) => activity.customerId === requestedCustomerId)
@@ -2422,11 +2429,23 @@
           subtitle: "Customers with a balance remaining.",
           customerTitle: "Customers with outstanding balances"
         },
+        overdue: {
+          breadcrumb: "Needs attention",
+          title: "Overdue accounts",
+          subtitle: "Customer accounts marked overdue.",
+          customerTitle: "Overdue accounts"
+        },
         "payments-month": {
           breadcrumb: "Payments this month",
           title: "Payments this month",
           subtitle: `Payment activity recorded in ${MONTH_NAMES[today.getMonth()]} ${today.getFullYear()}.`,
           activityTitle: `Payments in ${MONTH_NAMES[today.getMonth()]}`
+        },
+        "payments-week": {
+          breadcrumb: "Payments · 7 days",
+          title: "Payments in the last 7 days",
+          subtitle: "Payment activity received during the last 7 calendar days.",
+          activityTitle: "Payments in the last 7 days"
         },
         activities: {
           breadcrumb: "Activity log",
