@@ -538,7 +538,8 @@
               <button class="button button-secondary" type="button" id="onedrive-disconnect-button" hidden>Disconnect</button>
               <span class="cloud-backup-status" id="onedrive-status" role="status" aria-live="polite">Checking OneDrive setup...</span>
             </div>
-            <p class="backup-note">OneDrive backups are saved in this app's OneDrive folder and do not sync records between browsers. Backups contain customer and transaction details. <a href="https://github.com/SAMSONICSCOMP/ethereal-collections#onedrive-setup" target="_blank" rel="noopener">Setup guide</a></p>
+            <p class="backup-note">OneDrive backups contain customer and transaction details. <a href="https://github.com/SAMSONICSCOMP/ethereal-collections#onedrive-setup" target="_blank" rel="noopener">Setup guide</a></p>
+            <label class="backup-note backup-prompt-setting"><input type="checkbox" id="onedrive-auto-sync-enabled"> Automatically merge OneDrive records on this device at startup</label>
             <label class="backup-note backup-prompt-setting"><input type="checkbox" id="backup-prompt-enabled" checked> Ask about backup/restore at startup and warn before leaving</label>
           </div>
         </section>

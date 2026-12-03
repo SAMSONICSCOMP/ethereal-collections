@@ -1,6 +1,6 @@
 # Ethereal Collections
 
-The static GitHub Pages app stores records in the current browser. Optional OneDrive backup uploads a copy to the signed-in Microsoft account's app-specific OneDrive folder. Backups do not synchronize or merge records between browsers.
+The static GitHub Pages app stores records in the current browser. Optional OneDrive backup uploads a copy to the signed-in Microsoft account's app-specific OneDrive folder. Turn on **Automatically merge OneDrive records on this device at startup** to merge the latest OneDrive backup into the current browser when the app opens. This works on mobile browsers as well as desktop browsers; connect OneDrive and enable the setting on each device. Records with the same ID use the current browser's version.
 
 ## OneDrive setup
 

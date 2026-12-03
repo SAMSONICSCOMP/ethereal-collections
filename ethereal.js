@@ -458,10 +458,20 @@
         const monthPayments = state.activities
           .filter((activity) => activity.type === "payment" && activity.date.startsWith(`${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`))
           .reduce((sum, activity) => sum + Number(activity.amount || 0), 0);
+        const weekStart = dateOffset(-6);
+        const weekEnd = dateOffset(0);
+        const weekPayments = state.activities
+          .filter((activity) => activity.type === "payment" && activity.date >= weekStart && activity.date <= weekEnd)
+          .reduce((sum, activity) => {
+            const amount = Number(activity.amount || 0);
+            return sum + (Number.isFinite(amount) ? amount : 0);
+          }, 0);
         const outstanding = state.customers.reduce((sum, customer) => sum + Number(customer.balance || 0), 0);
         $("#metric-customers").textContent = state.customers.length;
         $("#metric-balance").textContent = formatMoney(outstanding);
         $("#metric-payments").textContent = formatMoney(monthPayments);
+        const weekPaymentsMetric = $("#metric-payments-week");
+        if (weekPaymentsMetric) weekPaymentsMetric.textContent = formatMoney(weekPayments);
         $("#metric-attention").textContent = state.customers.filter((customer) => customer.status === "Overdue").length;
         const orderMetric = $("#metric-orders");
         if (orderMetric) orderMetric.textContent = state.activities.filter((activity) => activity.type === "order").length;
@@ -3013,5 +3023,66 @@
         scheduleRecycleBinCleanup();
         showStartupBackupPrompt();
       };
-      startApplication();
+      const autoSyncSettingKey = `${STORAGE_KEY}-onedrive-auto-sync`;
+      const autoSyncCheckbox = $("#onedrive-auto-sync-enabled");
+      if (autoSyncCheckbox) {
+        try {
+          autoSyncCheckbox.checked = localStorage.getItem(autoSyncSettingKey) === "true";
+        } catch (error) {
+          console.error("Could not read the OneDrive auto-sync setting:", error);
+          showToast("Could not read the OneDrive auto-sync setting.");
+        }
+      }
+      const applyOneDriveSync = ({ snapshot, hasBackup }) => {
+        const previousState = state;
+        const changed = JSON.stringify(snapshot) !== JSON.stringify(state);
+        if (changed) {
+          state = snapshot;
+          if (!saveState()) {
+            state = previousState;
+            render();
+            return;
+          }
+          render();
+          scheduleRecycleBinCleanup();
+        } else if (!hasBackup) {
+          window.etherealOneDriveBackup?.schedule(structuredClone(state));
+        }
+      };
+      window.etherealApplyOneDriveSync = applyOneDriveSync;
+      const synchronizeFromOneDrive = async () => {
+        await window.etherealOneDriveBackup?.ready;
+        if (!window.etherealOneDriveBackup?.isConnected()) return;
+        const syncResult = await window.etherealOneDriveBackup.synchronize(structuredClone(state));
+        applyOneDriveSync(syncResult);
+      };
+      if (autoSyncCheckbox) {
+        autoSyncCheckbox.addEventListener("change", async () => {
+          try {
+            localStorage.setItem(autoSyncSettingKey, String(autoSyncCheckbox.checked));
+            if (!autoSyncCheckbox.checked) return;
+            await window.etherealOneDriveBackup?.ready;
+            if (!window.etherealOneDriveBackup?.isConnected()) {
+              showToast("Connect OneDrive to sync records on this device.");
+              return;
+            }
+            await synchronizeFromOneDrive();
+          } catch (error) {
+            console.error("Could not sync records from OneDrive:", error);
+            showToast(error instanceof Error ? error.message : "Could not sync records from OneDrive.");
+          }
+        });
+      }
+      const startWithOneDriveSync = async () => {
+        if (autoSyncCheckbox?.checked) {
+          try {
+            await synchronizeFromOneDrive();
+          } catch (error) {
+            console.error("Could not sync records from OneDrive:", error);
+            showToast(error instanceof Error ? error.message : "Could not sync records from OneDrive.");
+          }
+        }
+        startApplication();
+      };
+      startWithOneDriveSync();
     })();

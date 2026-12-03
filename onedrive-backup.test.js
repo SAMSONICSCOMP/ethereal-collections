@@ -2,7 +2,14 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createBackupName, createBackupPayload, getBackupsToPrune, MAX_BACKUPS } = require("./onedrive-backup-core");
+const {
+  createBackupName,
+  createBackupPayload,
+  getBackupsToPrune,
+  getLatestBackup,
+  mergeBackupStates,
+  MAX_BACKUPS
+} = require("./onedrive-backup-core");
 
 test("creates OneDrive backup files compatible with the app's restore format", () => {
   const state = {
@@ -38,4 +45,40 @@ test("prunes only app backups beyond the five newest", () => {
     "EtherealCollections-20261203T081234121Z.json"
   ]);
   assert.equal(MAX_BACKUPS, 5);
+});
+
+test("selects the latest valid OneDrive backup", () => {
+  const files = [
+    { id: "older", name: "EtherealCollections-20261202T081234123Z.json" },
+    { id: "latest", name: "EtherealCollections-20261203T081234123Z.json" },
+    { id: "unrelated", name: "notes.json" }
+  ];
+
+  assert.equal(getLatestBackup(files).id, "latest");
+  assert.equal(getLatestBackup([{ id: "unrelated", name: "notes.json" }]), null);
+});
+
+test("merges records by ID with local records winning collisions", () => {
+  const merged = mergeBackupStates(
+    {
+      customers: [{ id: "same", name: "Local edit" }, { id: "local" }],
+      purchases: [],
+      activities: [{ id: "local-activity" }],
+      recycleBin: []
+    },
+    {
+      customers: [{ id: "same", name: "Cloud edit" }, { id: "cloud" }],
+      purchases: [{ id: "cloud-purchase" }],
+      activities: [{ id: "cloud-activity" }],
+      recycleBin: []
+    }
+  );
+
+  assert.deepEqual(merged.customers, [
+    { id: "same", name: "Local edit" },
+    { id: "cloud" },
+    { id: "local" }
+  ]);
+  assert.deepEqual(merged.purchases, [{ id: "cloud-purchase" }]);
+  assert.deepEqual(merged.activities, [{ id: "cloud-activity" }, { id: "local-activity" }]);
 });

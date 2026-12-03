@@ -120,7 +120,7 @@
     .button-secondary:hover { background: #f7f9f6; border-color: #cbd6cc; }
     .button svg { height: 14px; width: 14px; }
 
-    .metrics { display: grid; gap: 13px; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 18px; }
+    .metrics { display: grid; gap: 13px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 18px; }
     .metric-card { background: var(--paper); border: 1px solid #edf0eb; border-radius: 10px; min-height: 125px; padding: 16px 17px; }
     .metric-link { color: inherit; display: block; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
     .metric-link:hover, .metric-link:focus-visible { border-color: #b7cdbb; box-shadow: 0 5px 16px rgba(32, 43, 39, .07); outline: none; }
@@ -136,10 +136,11 @@
     .metric-note strong { color: #52665a; font-weight: 650; }
     .metric-balance .metric-label, .metric-balance .metric-value { color: var(--red); }
     .metric-payments .metric-label, .metric-payments .metric-value { color: var(--green); }
+    .metric-recent-payments .metric-label, .metric-recent-payments .metric-value { color: #3561a0; }
     .metric-orders .metric-label, .metric-orders .metric-value { color: #3561a0; }
     .metric-attention .metric-label, .metric-attention .metric-value { color: #dc143c; }
     .metric-attention .metric-icon.red { background: #fbe9ee; color: #dc143c; }
-    .metric-balance, .metric-payments, .metric-orders, .metric-attention { background: #faf9f4; }
+    .metric-balance, .metric-payments, .metric-recent-payments, .metric-orders, .metric-attention { background: #faf9f4; }
 
     .dashboard-grid { display: grid; gap: 17px; grid-template-columns: minmax(0, 1.65fr) minmax(280px, .92fr); }
     body:not(.management-page) .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
@@ -277,7 +278,7 @@
       .sidebar { flex-basis: 210px; }
       .topbar { padding: 0 25px; }
       .content { padding: 30px 25px; }
-      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .dashboard-grid { grid-template-columns: minmax(0, 1.4fr) minmax(260px, .9fr); }
     }
     @media (max-width: 760px) {
@@ -411,7 +412,8 @@
               <button class="button button-secondary" type="button" id="onedrive-disconnect-button" hidden>Disconnect</button>
               <span class="cloud-backup-status" id="onedrive-status" role="status" aria-live="polite">Checking OneDrive setup...</span>
             </div>
-            <p class="backup-note">OneDrive backups are saved in this app's OneDrive folder and do not sync records between browsers. Backups contain customer and transaction details. <a href="https://github.com/SAMSONICSCOMP/ethereal-collections#onedrive-setup" target="_blank" rel="noopener">Setup guide</a></p>
+            <p class="backup-note">OneDrive backups contain customer and transaction details. <a href="https://github.com/SAMSONICSCOMP/ethereal-collections#onedrive-setup" target="_blank" rel="noopener">Setup guide</a></p>
+            <label class="backup-note backup-prompt-setting"><input type="checkbox" id="onedrive-auto-sync-enabled"> Automatically merge OneDrive records on this device at startup</label>
             <label class="backup-note backup-prompt-setting"><input type="checkbox" id="backup-prompt-enabled" checked> Ask about backup/restore at startup and warn before leaving</label>
           </div>
         </section>
@@ -429,6 +431,10 @@
             <div class="metric-top"><div class="metric-label">Payments this month</div><div class="metric-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h15m-6-6 6 6-6 6"/><path d="M5 5v14"/></svg></div></div>
             <div class="metric-value" id="metric-payments">—</div><div class="metric-note">Recorded in this workspace</div>
           </a>
+          <article class="metric-card metric-recent-payments">
+            <div class="metric-top"><div class="metric-label">Payments · 7 days</div><div class="metric-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div></div>
+            <div class="metric-value" id="metric-payments-week">—</div><div class="metric-note">Received in the last 7 days</div>
+          </article>
           <article class="metric-card metric-attention">
             <div class="metric-top"><div class="metric-label">Needs attention</div><div class="metric-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg></div></div>
             <div class="metric-value" id="metric-attention">—</div><div class="metric-note">Accounts marked overdue</div>

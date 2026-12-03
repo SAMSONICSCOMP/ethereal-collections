@@ -91,6 +91,27 @@ import { InteractionRequiredAuthError, PublicClientApplication } from "@azure/ms
     return files;
   };
 
+  const synchronize = async (localSnapshot) => {
+    await ready;
+    if (!account) throw new Error("Connect OneDrive to sync records on this device.");
+    renderStatus("Syncing records from OneDrive...", "busy");
+    const latestBackup = core.getLatestBackup(await listBackups());
+    if (!latestBackup) {
+      renderStatus("No OneDrive backup found. This device's records will be uploaded.", "connected");
+      return { snapshot: localSnapshot, hasBackup: false };
+    }
+    const response = await graphRequest(`${graphRoot}/me/drive/items/${encodeURIComponent(latestBackup.id)}/content`);
+    const backup = await response.json();
+    if (!backup || backup.version !== 1 || !Array.isArray(backup.customers) ||
+      !Array.isArray(backup.purchases) || !Array.isArray(backup.activities) ||
+      (backup.recycleBin !== undefined && !Array.isArray(backup.recycleBin))) {
+      throw new Error("The latest OneDrive backup has an invalid format.");
+    }
+    const snapshot = core.mergeBackupStates(localSnapshot, backup);
+    renderStatus("OneDrive records synced.", "saved");
+    return { snapshot, hasBackup: true };
+  };
+
   const createBackup = async (snapshot) => {
     if (!account) return;
     const now = Math.max(Date.now(), lastBackupTime + 1);
@@ -171,7 +192,7 @@ import { InteractionRequiredAuthError, PublicClientApplication } from "@azure/ms
     renderStatus(`OneDrive setup failed: ${error.message}`, "error");
   });
 
-  const connect = async (snapshot) => {
+  const connect = async (snapshot, autoSyncEnabled = false) => {
     await ready;
     if (!application || !initialized || !clientId) {
       throw new Error("OneDrive is not configured. Follow the OneDrive setup guide.");
@@ -184,6 +205,9 @@ import { InteractionRequiredAuthError, PublicClientApplication } from "@azure/ms
     });
     account = response.account;
     application.setActiveAccount(account);
+    if (autoSyncEnabled) {
+      return synchronize(snapshot);
+    }
     if (snapshot.customers.length || snapshot.purchases.length || snapshot.activities.length || snapshot.recycleBin.length) {
       await createBackup(snapshot);
     } else {
@@ -203,7 +227,8 @@ import { InteractionRequiredAuthError, PublicClientApplication } from "@azure/ms
     connectButton.disabled = true;
     try {
       const snapshot = window.etherealCreateBackupSnapshot();
-      await connect(snapshot);
+      const syncResult = await connect(snapshot, document.querySelector("#onedrive-auto-sync-enabled")?.checked);
+      if (syncResult) window.etherealApplyOneDriveSync?.(syncResult);
     } catch (error) {
       reportBackupError(error);
     } finally {
@@ -223,5 +248,5 @@ import { InteractionRequiredAuthError, PublicClientApplication } from "@azure/ms
   });
 
   renderStatus();
-  window.etherealOneDriveBackup = { ready, schedule, connect, disconnect };
+  window.etherealOneDriveBackup = { ready, schedule, connect, disconnect, synchronize, isConnected: () => Boolean(account) };
 })();
