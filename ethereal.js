@@ -127,7 +127,7 @@
         });
         updateSidebarToggle();
       }
-      const recordOrderButton = $("#customer-record-order");
+      const recordActivityButton = $("#customer-record-activity");
       const customerShareJpegButton = $("#customer-share-jpeg");
       const customerSharePdfButton = $("#customer-share-pdf");
       const customerShareActivitiesJpegButton = $("#customer-share-activities-jpeg");
@@ -760,8 +760,8 @@
               ? state.activities.filter((activity) => activity.customerId === requestedCustomerId)
               : archivedCustomerEntry?.activities || []
           : state.activities;
-        if (recordOrderButton) {
-          recordOrderButton.hidden = managementView !== "customer-activities" || !selectedCustomer;
+        if (recordActivityButton) {
+          recordActivityButton.hidden = managementView !== "customer-activities" || !selectedCustomer;
         }
         [customerShareJpegButton, customerSharePdfButton].filter(Boolean).forEach((button) => {
           button.hidden = managementView !== "customer-activities" || !selectedCustomer;
@@ -2682,8 +2682,8 @@
       if (customerRecordPaymentButton) {
         customerRecordPaymentButton.addEventListener("click", () => logActivity(requestedCustomerId));
       }
-      if (recordOrderButton) {
-        recordOrderButton.addEventListener("click", () => logActivity(requestedCustomerId, "order"));
+      if (recordActivityButton) {
+        recordActivityButton.addEventListener("click", () => logActivity(requestedCustomerId));
       }
       if (customerShareJpegButton) {
         customerShareJpegButton.addEventListener("click", () => shareCustomerStatement(requestedCustomerId, "jpeg"));
