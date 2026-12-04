@@ -62,11 +62,6 @@ const issueSession = (response) => {
   response.setHeader("Set-Cookie", `${SESSION_COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL_MS / 1000}`);
 };
 
-const clearSession = (request, response) => {
-  sessions.delete(getSessionToken(request));
-  response.setHeader("Set-Cookie", `${SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`);
-};
-
 const renderLoginPage = (errorMessage = "") => `<!doctype html>
 <html lang="en">
 <head>
@@ -231,17 +226,6 @@ const server = http.createServer(async (request, response) => {
       return;
     }
     if (!hasValidSession(request)) {
-      response.writeHead(303, { "Cache-Control": "no-store", Location: "/login" });
-      response.end();
-      return;
-    }
-    if (url.pathname === "/logout") {
-      if (request.method !== "POST" || request.headers.origin !== APP_ORIGIN) {
-        response.writeHead(403);
-        response.end("Sign out must be requested from the local app.");
-        return;
-      }
-      clearSession(request, response);
       response.writeHead(303, { "Cache-Control": "no-store", Location: "/login" });
       response.end();
       return;

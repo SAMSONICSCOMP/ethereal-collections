@@ -69,7 +69,6 @@
     .nav-management { --nav-accent: #a9c5ff; --nav-tint: rgba(105, 145, 255, .17); }
     .nav-ratings { --nav-accent: #ffd27b; --nav-tint: rgba(239, 177, 64, .17); }
     .nav-recycle { --nav-accent: #f5a6bf; --nav-tint: rgba(228, 91, 139, .16); }
-    .nav-signout { --nav-accent: #ff9f91; --nav-tint: rgba(228, 91, 83, .17); }
     .nav-item:hover { background: var(--nav-tint); border-color: rgba(255,255,255,.12); color: white; transform: translateX(3px); }
     .nav-item.active { background: linear-gradient(105deg, var(--nav-tint), rgba(255,255,255,.075)); border-color: rgba(255,255,255,.14); box-shadow: inset 3px 0 var(--nav-accent), 0 8px 20px rgba(0,0,0,.12); color: white; }
     .nav-item:focus-visible { outline: 3px solid var(--nav-accent); outline-offset: 3px; }
@@ -444,11 +443,6 @@
         <a class="nav-item nav-recycle" href="management.html?view=recycle-bin">
           <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3m3 0-.8 13H6.8L6 7m4 4v5m4-5v5"/></svg></span><span class="nav-text">Recycle bin</span>
         </a>
-        <form action="/logout" method="post">
-          <button class="nav-item nav-signout" type="submit">
-            <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 17l5-5-5-5m5 5H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></span><span class="nav-text">Sign out</span>
-          </button>
-        </form>
       </nav>
       <div class="sidebar-spacer"></div>
       <div class="privacy-card">

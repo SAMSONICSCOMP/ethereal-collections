@@ -48,7 +48,7 @@ h1, h2, h3, .panel-title, .modal-heading h2 {
   letter-spacing: .01em;
 }
 
-.nav-overview, .nav-management, .nav-ratings, .nav-recycle, .nav-signout {
+.nav-overview, .nav-management, .nav-ratings, .nav-recycle {
   --nav-accent: var(--lime);
   --nav-tint: rgba(200, 232, 107, .14);
 }
