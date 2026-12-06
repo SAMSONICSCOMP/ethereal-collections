@@ -102,6 +102,9 @@
       const managementParams = new URLSearchParams(window.location.search);
       const requestedManagementView = managementParams.get("view");
       const requestedCustomerId = managementParams.get("customerId");
+      const requestedOrdersFilter = ["needs-attention", "unfulfilled", "price-needed", "completed"].includes(managementParams.get("orderFilter"))
+        ? managementParams.get("orderFilter")
+        : "all";
       const managementView = document.body.dataset.page === "management" &&
         ["customers", "outstanding", "overdue", "payments-month", "payments-week", "activities", "customer-activities", "customer-ratings", "orders", "recycle-bin"].includes(requestedManagementView)
         ? requestedManagementView
@@ -243,12 +246,30 @@
         const purchase = purchaseForActivity(activity);
         return Number(purchase ? purchase.amount : activity.price);
       };
+      const calculateOrderPrice = (items) => {
+        const prices = items.map((item) => String(item.price ?? "").trim());
+        if (prices.every((price) => !price)) return { valid: true, total: null };
+        if (prices.some((price) => !price)) return { valid: false, total: null };
+        const values = prices.map(Number);
+        if (values.some((price) => !Number.isFinite(price) || price < 0)) return { valid: false, total: null };
+        const total = values.reduce((sum, price) => sum + Math.round(price * 100), 0) / 100;
+        return total > 0 ? { valid: true, total } : { valid: false, total: null };
+      };
       const orderPaid = (activity) => {
         const purchase = purchaseForActivity(activity);
         const amount = Number(purchase ? purchase.amountPaid || 0 : activity.amount || 0);
         return Number.isFinite(amount) ? Math.max(0, amount) : 0;
       };
-      const hasOrderPrice = (activity) => Number.isFinite(orderPriceForActivity(activity)) && orderPriceForActivity(activity) > 0;
+      const hasOrderPrice = (activity) => {
+        const purchase = purchaseForActivity(activity);
+        const itemDetails = purchase?.itemDetails;
+        if (Array.isArray(itemDetails) && itemDetails.length && itemDetails.some((item) =>
+          item.price === null || item.price === undefined || String(item.price).trim() === "" ||
+          !Number.isFinite(Number(item.price)) || Number(item.price) < 0
+        )) return false;
+        return Number.isFinite(orderPriceForActivity(activity)) && orderPriceForActivity(activity) > 0;
+      };
+      const orderIsComplete = (activity) => activity.delivered === true && hasOrderPrice(activity);
       const orderOwing = (activity) => {
         if (!hasOrderPrice(activity)) return null;
         return Math.max(0, orderPriceForActivity(activity) - orderPaid(activity));
@@ -293,6 +314,10 @@
         state.activities
           .filter((activity) => activity.type === "order")
           .forEach((activity) => {
+            if (activity.delivered === true && !hasOrderPrice(activity)) {
+              activity.delivered = false;
+              changed = true;
+            }
             let purchase = purchaseForActivity(activity);
             if (!purchase && hasOrderPrice(activity)) {
               const purchaseId = `p-${crypto.randomUUID()}`;
@@ -360,13 +385,12 @@
         if (weekPaymentsMetric) weekPaymentsMetric.textContent = formatMoney(weekPayments);
         $("#metric-attention").textContent = state.customers.filter((customer) => customer.status === "Overdue").length;
         const orders = state.activities.filter((activity) => activity.type === "order");
-        const completedOrders = orders.filter((order) => order.delivered === true).length;
-        const orderMetric = $("#metric-orders");
+        const unfulfilledOrders = orders.filter((order) => !orderIsComplete(order)).length;
+        const unpricedOrders = orders.filter((order) => !hasOrderPrice(order)).length;
         const inProgressMetric = $("#metric-orders-progress");
-        const completedMetric = $("#metric-orders-completed");
-        if (orderMetric) orderMetric.textContent = orders.length;
-        if (inProgressMetric) inProgressMetric.textContent = orders.length - completedOrders;
-        if (completedMetric) completedMetric.textContent = completedOrders;
+        const unpricedMetric = $("#metric-orders-unpriced");
+        if (inProgressMetric) inProgressMetric.textContent = unfulfilledOrders;
+        if (unpricedMetric) unpricedMetric.textContent = unpricedOrders;
         $("#header-outstanding").hidden = outstanding <= 0;
         $("#header-outstanding").textContent = outstanding > 0 ? `Outstanding: ${formatMoney(outstanding)}` : "";
       };
@@ -596,16 +620,17 @@
         orders.forEach((order) => {
           const counts = orderCountsByCustomer.get(order.customerId) || { total: 0, completed: 0 };
           counts.total += 1;
-          if (order.delivered === true) counts.completed += 1;
+          if (orderIsComplete(order)) counts.completed += 1;
           orderCountsByCustomer.set(order.customerId, counts);
         });
         const customerFulfillment = (order) => {
           const counts = orderCountsByCustomer.get(order.customerId);
           return counts ? counts.completed / counts.total * 100 : 0;
         };
-        const completedOrders = orders.filter((order) => order.delivered === true).length;
+        const completedOrders = orders.filter(orderIsComplete).length;
         $("#orders-in-progress").textContent = orders.length - completedOrders;
         $("#orders-completed").textContent = completedOrders;
+        $("#orders-price-needed").textContent = orders.filter((order) => !hasOrderPrice(order)).length;
         $("#orders-total-paid").textContent = formatMoney(orders.reduce((total, order) => total + orderPaid(order), 0));
         $("#orders-fulfillment-rate").textContent = orders.length
           ? `${(completedOrders / orders.length * 100).toFixed(0)}%`
@@ -614,13 +639,18 @@
         const statusFilter = $("#orders-status-filter").value;
         const sort = $("#orders-sort").value;
         const filteredOrders = orders
-          .filter((order) => statusFilter === "all" ||
-            (statusFilter === "completed" ? order.delivered === true : order.delivered !== true))
+          .filter((order) => {
+            if (statusFilter === "needs-attention") return !orderIsComplete(order) || !hasOrderPrice(order);
+            if (statusFilter === "unfulfilled") return !orderIsComplete(order);
+            if (statusFilter === "price-needed") return !hasOrderPrice(order);
+            if (statusFilter === "completed") return orderIsComplete(order);
+            return true;
+          })
           .slice()
           .sort((a, b) => {
             let comparison = 0;
-            if (sort === "in-progress") comparison = Number(a.delivered === true) - Number(b.delivered === true);
-            if (sort === "completed") comparison = Number(b.delivered === true) - Number(a.delivered === true);
+            if (sort === "in-progress") comparison = Number(orderIsComplete(a)) - Number(orderIsComplete(b));
+            if (sort === "completed") comparison = Number(orderIsComplete(b)) - Number(orderIsComplete(a));
             if (sort === "paid-desc") comparison = orderPaid(b) - orderPaid(a);
             if (sort === "paid-asc") comparison = orderPaid(a) - orderPaid(b);
             if (sort === "fulfillment-desc") comparison = customerFulfillment(b) - customerFulfillment(a);
@@ -632,14 +662,15 @@
           const customerName = customer
             ? customerIdentity(customer)
             : "<span>Removed customer</span>";
-          const completed = order.delivered === true;
+          const completed = orderIsComplete(order);
+          const priced = hasOrderPrice(order);
           const fulfillment = customerFulfillment(order);
           return `<tr>
             <td>${customerName}</td>
             <td>${escapeHTML(order.note || "Order")}</td>
             <td>${shortDate(order.date)}</td>
-            <td><label class="orders-status-menu"><select class="filter-select" data-order-status="${escapeHTML(order.id)}" aria-label="Order status for ${escapeHTML(customer ? customer.name : "removed customer")}"><option value="on-the-way" ${completed ? "" : "selected"}>In progress</option><option value="delivered" ${completed ? "selected" : ""}>Completed</option></select></label></td>
-            <td class="amount">${hasOrderPrice(order) ? formatMoney(orderPriceForActivity(order)) : "—"}</td>
+            <td><label class="orders-status-menu"><select class="filter-select" data-order-status="${escapeHTML(order.id)}" aria-label="Order status for ${escapeHTML(customer ? customer.name : "removed customer")}">${priced ? "" : '<option value="price-needed" selected disabled>Price needed</option>'}<option value="on-the-way" ${priced && !completed ? "selected" : ""}>In progress</option><option value="delivered" ${completed ? "selected" : ""} ${priced ? "" : "disabled"}>Completed</option></select></label></td>
+            <td class="amount">${priced ? formatMoney(orderPriceForActivity(order)) : "Price needed"}</td>
             <td class="amount">${formatMoney(orderPaid(order))}</td>
             <td>${fulfillment.toFixed(0)}%</td>
             <td><button class="activity-edit" type="button" data-edit-order="${escapeHTML(order.id)}">Edit order</button>${customer ? ` <button class="activity-delete" type="button" data-delete-order="${escapeHTML(order.id)}" aria-label="Delete order for ${escapeHTML(customer.name)}">Delete</button>` : ""}</td>
@@ -932,9 +963,10 @@
           const deleteButton = activeCustomer
             ? `<button class="activity-delete" type="button" data-delete-activity="${escapeHTML(activity.id)}" aria-label="Delete ${escapeHTML(activity.type || "activity")} for ${escapeHTML(name)}">Delete</button>`
             : "";
-          const delivered = isOrder && activity.delivered === true;
+          const delivered = isOrder && orderIsComplete(activity);
+          const priced = isOrder && hasOrderPrice(activity);
           const orderStatus = isOrder
-            ? `<span class="order-status">${delivered ? "Delivered" : "Item on the way"}</span>`
+            ? `<span class="order-status">${!priced ? "Price needed" : delivered ? "Delivered" : "Item on the way"}</span>`
             : "";
           const outstandingOrderBalance = orderOwing(activity);
           const orderMeta = isOrder
@@ -942,8 +974,8 @@
             : `${shortDate(activity.date)} · Outstanding balance: ${outstandingBalance}`;
           const deliveryToggle = isOrder && activeCustomer
             ? document.body.dataset.page === "management"
-              ? `<label class="order-delivery-toggle"><input type="checkbox" data-deliver-order="${escapeHTML(activity.id)}" ${delivered ? "checked" : ""}>Delivered</label>`
-              : `<label class="order-status-menu">Order status<select data-order-status="${escapeHTML(activity.id)}" aria-label="Order status for ${escapeHTML(name)}"><option value="on-the-way" ${delivered ? "" : "selected"}>Item on the way</option><option value="delivered" ${delivered ? "selected" : ""}>Delivered</option></select></label>`
+              ? `<label class="order-delivery-toggle"><input type="checkbox" data-deliver-order="${escapeHTML(activity.id)}" ${delivered ? "checked" : ""} ${priced ? "" : 'disabled title="Add prices to every item before completing this order"'}>Delivered</label>`
+              : `<label class="order-status-menu">Order status<select data-order-status="${escapeHTML(activity.id)}" aria-label="Order status for ${escapeHTML(name)}">${priced ? "" : '<option value="price-needed" selected disabled>Price needed</option>'}<option value="on-the-way" ${priced && !delivered ? "selected" : ""}>Item on the way</option><option value="delivered" ${delivered ? "selected" : ""} ${priced ? "" : "disabled"}>Delivered</option></select></label>`
             : "";
           const activityAmount = activity.type === "payment" || activity.type === "purchase"
             ? `<div class="activity-amount">${activity.type === "payment" ? "+" : ""}${formatMoney(activity.amount)}</div>`
@@ -1037,11 +1069,12 @@
           price: row.querySelector(".purchase-item-price").value
         }));
         const updateTotal = () => {
-          const totalCents = getItems().reduce((sum, item) => {
+          const items = getItems();
+          const totalCents = items.reduce((sum, item) => {
             const price = Number(item.price);
             return sum + (Number.isFinite(price) ? Math.round(price * 100) : 0);
           }, 0);
-          totalInput.value = (totalCents / 100).toFixed(2);
+          totalInput.value = items.some((item) => item.price.trim()) ? (totalCents / 100).toFixed(2) : "";
         };
         const updateControls = () => {
           const rows = getRows();
@@ -1126,11 +1159,10 @@
         });
         return {
           getItems,
-          setRequired(value) {
+          setRequired(value, requirePrices = value) {
             required = value;
-            container.querySelectorAll(".purchase-item-name, .purchase-item-price").forEach((input) => {
-              input.required = value;
-            });
+            container.querySelectorAll(".purchase-item-name").forEach((input) => { input.required = value; });
+            container.querySelectorAll(".purchase-item-price").forEach((input) => { input.required = requirePrices; });
           },
           updateTotal
         };
@@ -1489,10 +1521,10 @@
           <div class="form-field"><label for="edit-activity-type">Activity type</label><input class="form-control" id="edit-activity-type" value="${typeLabel}" readonly></div>
           <div class="form-field"><label for="edit-activity-date">Date *</label><input class="form-control" id="edit-activity-date" name="date" type="date" value="${escapeHTML(activity.date)}" required></div>
           ${isPayment || isPurchase ? `<div class="form-field full"><label for="edit-activity-amount">${isPayment ? "Payment amount" : "Purchase total"} (₦) *</label><input class="form-control" id="edit-activity-amount" name="amount" type="number" min="${isPurchase ? "0" : "0.01"}" step="0.01" value="${Number(activity.amount)}" ${isPurchase ? "readonly" : ""} required></div>` : ""}
-          ${isOrder ? `<div class="form-field full"><label>Order items and prices *</label><div class="purchase-item-list" id="edit-order-item-list"></div><button class="purchase-item-add" id="edit-add-order-item" type="button">Add item</button></div>
+          ${isOrder ? `<div class="form-field full"><label>Order items * (prices optional until completion)</label><div class="purchase-item-list" id="edit-order-item-list"></div><button class="purchase-item-add" id="edit-add-order-item" type="button">Add item</button><span class="form-hint">Leave all prices blank to save the order for later. Enter a price for every item before marking it completed.</span></div>
             <div class="form-field"><label for="edit-order-price">Order total (₦)</label><input class="form-control" id="edit-order-price" name="orderPrice" type="number" step="0.01" value="${hasOrderPrice(activity) ? orderPriceForActivity(activity) : ""}" readonly></div>
             <div class="form-field"><label for="edit-order-paid">Amount paid (₦) *</label><input class="form-control" id="edit-order-paid" name="amount" type="number" min="0" step="0.01" value="${orderPaid(activity)}" ${linkedOrderPurchase ? "readonly" : ""} required></div>
-            <div class="form-field full"><label><input type="checkbox" name="delivered" ${activity.delivered === true ? "checked" : ""}> Delivered</label></div>` : ""}
+            <div class="form-field full"><label><input type="checkbox" name="delivered" ${orderIsComplete(activity) ? "checked" : ""} ${hasOrderPrice(activity) ? "" : 'disabled title="Add prices to every item before completing this order"'}> Delivered</label></div>` : ""}
           ${isPurchase ? `<div class="form-field full"><label for="edit-final-payment-date">Expected final payment date</label><input class="form-control" id="edit-final-payment-date" name="dueDate" type="date" value="${escapeHTML(purchase.dueDate || "")}"></div>
             <div class="form-field full"><label>Items and prices *</label><div class="purchase-item-list" id="edit-purchase-item-list"></div><button class="purchase-item-add" id="edit-add-purchase-item" type="button">Add item</button><span class="form-hint">${!hasItemDetails && purchase.items.length > 1 ? "This older purchase has no saved per-item prices. Review the prices before saving." : "Purchase total updates automatically from item prices."}</span></div>
             <div class="form-field full"><label for="edit-payment-received">Payment received with this purchase (₦)</label><input class="form-control" id="edit-payment-received" name="paymentReceived" type="number" min="0" step="0.01" value="${Number(linkedPayment?.amount || 0)}"></div>` : ""}
@@ -1578,20 +1610,23 @@
             const enteredOrderItems = orderItemsEditor.getItems();
             const orderItemDetails = enteredOrderItems.map((item) => ({ name: item.name.trim(), price: Number(item.price) }));
             const orderItems = orderItemDetails.map((item) => item.name);
-            const orderPrice = orderItemDetails.reduce((sum, item) => sum + Math.round(item.price * 100), 0) / 100;
+            const pricing = calculateOrderPrice(enteredOrderItems);
+            const orderPrice = pricing.total;
             const amountPaid = Number(data.get("amount"));
             if (!enteredOrderItems.length || enteredOrderItems.length > 30 || enteredOrderItems.some((item, index) =>
-              !item.name.trim() || !item.price.trim() || !Number.isFinite(orderItemDetails[index].price) || orderItemDetails[index].price < 0
-            ) || !Number.isFinite(orderPrice) || orderPrice <= 0 ||
-              !Number.isFinite(amountPaid) || amountPaid < 0 || amountPaid > orderPrice) {
-              $("#form-error").textContent = "Enter up to 30 order items with valid prices and an amount paid no greater than the total.";
+              !item.name.trim() || (item.price.trim() && (!Number.isFinite(orderItemDetails[index].price) || orderItemDetails[index].price < 0))
+            ) || !pricing.valid ||
+              !Number.isFinite(amountPaid) || amountPaid < 0 || (orderPrice === null ? amountPaid > 0 || Boolean(linkedOrderPurchase) : amountPaid > orderPrice)) {
+              $("#form-error").textContent = linkedOrderPurchase
+                ? "Keep a price on this existing priced order. Enter valid prices for every item and an amount paid no greater than the total."
+                : "Enter a name for each item and either leave all prices blank or enter a valid price for every item.";
               $("#form-error").classList.add("visible");
               return false;
             }
             const previousOwing = linkedOrderPurchase ? orderOwing(activity) || 0 : 0;
             activity.note = orderItems.join(", ");
             activity.price = orderPrice;
-            activity.delivered = data.get("delivered") === "on";
+            activity.delivered = orderPrice !== null && data.get("delivered") === "on";
             activity.date = date;
             activity.amount = amountPaid;
             if (linkedOrderPurchase) {
@@ -1605,7 +1640,7 @@
               );
               if (initialPayment) initialPayment.date = date;
               customer.balance = Math.max(0, Number(customer.balance || 0) + orderPrice - amountPaid - previousOwing);
-            } else {
+            } else if (orderPrice !== null) {
               const purchaseId = `p-${crypto.randomUUID()}`;
               state.purchases.unshift({
                 id: purchaseId,
@@ -1652,12 +1687,18 @@
         const orderItemsEditor = isOrder
           ? createPurchaseItemsEditor($("#edit-order-item-list"), $("#edit-add-order-item"), linkedOrderItems, $("#edit-order-price"))
           : null;
-        if (orderItemsEditor) orderItemsEditor.setRequired(true);
+        if (orderItemsEditor) orderItemsEditor.setRequired(true, false);
       };
       const toggleOrderDelivered = (activityId, delivered) => {
         const activity = state.activities.find((item) => item.id === activityId && item.type === "order");
         if (!activity) {
           showToast("This order is no longer available.");
+          renderActivities();
+          renderOrders();
+          return;
+        }
+        if (delivered && !hasOrderPrice(activity)) {
+          showToast("Add a price to every order item before marking it completed.");
           renderActivities();
           renderOrders();
           return;
@@ -2363,9 +2404,10 @@
           </div>
           <div class="form-field full" id="purchase-payment-field" style="display:none"><label for="activity-payment-received">Payment received with purchase (₦)</label><input class="form-control" id="activity-payment-received" name="paymentReceived" type="number" min="0" step="0.01" value="0" placeholder="0.00"></div>
           <div class="form-field full" id="order-item-field" style="display:none">
-            <label>Order items and prices *</label>
+            <label>Order items * (prices optional until completion)</label>
             <div class="purchase-item-list" id="order-item-list"></div>
             <button class="purchase-item-add" id="add-order-item" type="button">Add item</button>
+            <span class="form-hint">Leave all prices blank to save the order for later. Enter a price for every item before marking it completed.</span>
           </div>
           <div class="form-field full" id="order-price-field" style="display:none"><label for="activity-order-price">Order total (₦)</label><input class="form-control" id="activity-order-price" name="orderPrice" type="number" step="0.01" placeholder="0.00" readonly></div>
           <div class="form-field full" id="order-payment-field" style="display:none"><label for="activity-order-paid">Amount paid to order (₦) *</label><input class="form-control" id="activity-order-paid" name="orderPaid" type="number" min="0" step="0.01" value="0" placeholder="0.00"></div>
@@ -2383,7 +2425,8 @@
             : type === "credit"
               ? Number(data.get("creditAmount"))
               : Number(type === "order" ? data.get("orderPaid") : data.get("amount"));
-          const orderPrice = orderItemDetails.reduce((sum, item) => sum + Math.round(item.price * 100), 0) / 100;
+          const orderPricing = calculateOrderPrice(enteredOrderItems);
+          const orderPrice = orderPricing.total;
           const paymentReceived = Number(data.get("paymentReceived"));
           if (!customer) {
             $("#form-error").textContent = "Type a customer name and select a match from the suggestions.";
@@ -2405,10 +2448,10 @@
             return false;
           }
           if (type === "order" && (!enteredOrderItems.length || enteredOrderItems.length > 30 || enteredOrderItems.some((item, index) =>
-            !item.name.trim() || !item.price.trim() || !Number.isFinite(orderItemDetails[index].price) || orderItemDetails[index].price < 0
-          ) || !Number.isFinite(orderPrice) || orderPrice <= 0 ||
-            !Number.isFinite(amount) || amount < 0 || amount > orderPrice)) {
-            $("#form-error").textContent = "Enter up to 30 order items with valid prices and an amount paid no greater than the total.";
+            !item.name.trim() || (item.price.trim() && (!Number.isFinite(orderItemDetails[index].price) || orderItemDetails[index].price < 0))
+          ) || !orderPricing.valid || !Number.isFinite(amount) || amount < 0 ||
+            (orderPrice === null ? amount > 0 : amount > orderPrice))) {
+            $("#form-error").textContent = "Enter a name for each item and either leave all prices blank or enter a valid price for every item. An unpriced order cannot have a payment.";
             $("#form-error").classList.add("visible");
             return false;
           }
@@ -2468,7 +2511,7 @@
               dueDate: String(data.get("creditDueDate") || ""), note: "Standalone credit", source: "credit"
             });
             customer.balance = Math.max(0, Number(customer.balance || 0) + amount - creditDeposit);
-          } else if (type === "order") {
+          } else if (type === "order" && orderPrice !== null) {
             purchaseId = `p-${crypto.randomUUID()}`;
             state.purchases.unshift({
               id: purchaseId,
@@ -2686,7 +2729,7 @@
           $("#activity-amount").required = isPayment || isPurchase;
           $("#activity-order-paid").required = isOrder;
           purchaseItemsEditor.setRequired(isPurchase);
-          orderItemsEditor.setRequired(isOrder);
+          orderItemsEditor.setRequired(isOrder, false);
           if (isPurchase) purchaseItemsEditor.updateTotal();
           else if (wasPurchase || !isPayment) $("#activity-amount").value = "";
           if (isOrder) orderItemsEditor.updateTotal();
@@ -2830,6 +2873,7 @@
       const ordersSort = $("#orders-sort");
       const orderRows = $("#order-rows");
       if (ordersStatusFilter && ordersSort && orderRows) {
+        ordersStatusFilter.value = requestedOrdersFilter;
         ordersStatusFilter.addEventListener("change", renderOrders);
         ordersSort.addEventListener("change", renderOrders);
         orderRows.addEventListener("click", (event) => {
