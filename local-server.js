@@ -14,7 +14,7 @@ const APP_ORIGIN = `http://${APP_HOST}:${APP_PORT}`;
 const SESSION_COOKIE = "ethereal-session";
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const LOGIN_SALT = Buffer.from("2VMz2jbDk2rRQiptVla7nA==", "base64");
-const USERNAME_HASH = Buffer.from("yZkFp/pQBqdEsY4+dWOyK6I55tZHutY/r6FsofonH/g=", "base64");
+const USERNAME_HASH = Buffer.from("Qmd8C9RY18igOqDNCjpwtK3/+Wv97i8hmtfylRHOc1s=", "base64");
 const PASSWORD_HASH = Buffer.from("e6wYB2a9YFGyBgV88KoHrH6DzV2xCe+LzkGNlpK+4I8=", "base64");
 const STATIC_TYPES = {
   ".css": "text/css; charset=utf-8",
@@ -70,17 +70,17 @@ const renderLoginPage = (errorMessage = "") => `<!doctype html>
   <meta name="theme-color" content="#f5f6f2">
   <title>Sign in — Ethereal Collections</title>
   <style>
-    * { box-sizing: border-box; }
-    body { align-items: center; background: #f5f6f2; color: #202b27; display: flex; font-family: system-ui, sans-serif; justify-content: center; margin: 0; min-height: 100vh; padding: 24px; }
-    main { background: white; border: 1px solid #e8ebe6; border-radius: 14px; box-shadow: 0 12px 35px rgba(32,43,39,.07); max-width: 400px; padding: 32px; width: 100%; }
-    h1 { font-size: 25px; margin: 0 0 8px; }
-    p { color: #78827d; line-height: 1.5; margin: 0 0 24px; }
-    label { display: block; font-size: 14px; font-weight: 650; margin: 16px 0 6px; }
-    input { border: 1px solid #dfe5df; border-radius: 7px; font: inherit; min-height: 44px; padding: 9px 11px; width: 100%; }
+    * { box-sizing: border-box; font-weight: 900; }
+    body { align-items: center; background: #f5f6f2; color: #202b27; display: flex; font-family: system-ui, sans-serif; font-size: 19.2px; justify-content: center; margin: 0; min-height: 100vh; padding: 24px; }
+    main { background: white; border: 1px solid #e8ebe6; border-radius: 14px; box-shadow: 0 12px 35px rgba(32,43,39,.07); max-width: 480px; padding: 38px; width: 100%; }
+    h1 { font-size: 30px; margin: 0 0 8px; }
+    p { color: #78827d; font-size: 17.4px; line-height: 1.5; margin: 0 0 24px; }
+    label { display: block; font-size: 16.8px; margin: 16px 0 6px; }
+    input { border: 1px solid #dfe5df; border-radius: 7px; font: inherit; font-size: 19.2px; min-height: 44px; padding: 9px 11px; width: 100%; }
     input:focus { border-color: #2e6d53; outline: 3px solid rgba(46,109,83,.13); }
-    button { background: #2e6d53; border: 0; border-radius: 7px; color: white; cursor: pointer; font: inherit; font-weight: 650; margin-top: 22px; min-height: 45px; width: 100%; }
+    button { background: #2e6d53; border: 0; border-radius: 7px; color: white; cursor: pointer; font: inherit; font-size: 19.2px; margin-top: 22px; min-height: 45px; width: 100%; }
     button:hover { background: #245941; }
-    .error { color: #b94c46; font-size: 14px; margin: 14px 0 0; }
+    .error { color: #b94c46; font-size: 16.8px; margin: 14px 0 0; }
   </style>
 </head>
 <body>
@@ -171,8 +171,7 @@ const serveStatic = async (response, pathname) => {
 };
 
 const handleLogin = async (request, response) => {
-  if (request.headers.origin !== APP_ORIGIN ||
-      !String(request.headers["content-type"] || "").toLowerCase().startsWith("application/x-www-form-urlencoded")) {
+  if (!String(request.headers["content-type"] || "").toLowerCase().startsWith("application/x-www-form-urlencoded")) {
     sendLoginPage(response, 403);
     return;
   }

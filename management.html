@@ -349,11 +349,27 @@
     .management-page.management-view-customer-activities #customer-activity-range { display: flex; }
     .management-page.management-view-customer-activities #activity-view-indicator { display: none; }
     .customer-activity-summary { gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0 19px 14px; }
-    .customer-activity-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: flex-end; }
+    .customer-activity-actions { align-items: center; display: flex; flex: 0 1 58%; flex-wrap: wrap; gap: 6px 10px; justify-content: flex-end; min-width: 0; }
     .customer-activity-actions button[hidden] { display: none; }
+    .customer-activity-actions > .text-button { line-height: 1.35; max-width: 100%; overflow-wrap: anywhere; text-align: center; white-space: normal; }
+    .appreciation-share-button {
+      align-items: center; background: linear-gradient(120deg, #174936, #43845f); border: 1px solid #174936;
+      border-radius: 999px; box-shadow: 0 5px 13px rgba(23, 73, 54, .2); color: #fff; display: inline-flex;
+      gap: 7px; justify-content: center; line-height: 1.3; max-width: 100%; overflow-wrap: anywhere;
+      padding: 9px 13px; text-align: center; transition: background .2s, box-shadow .2s, transform .2s; white-space: normal;
+    }
+    .appreciation-share-button:hover:not(:disabled) { background: linear-gradient(120deg, #0d2d24, #2e6d53); box-shadow: 0 7px 16px rgba(23, 73, 54, .28); transform: translateY(-1px); }
+    .appreciation-share-button:disabled { background: linear-gradient(120deg, #e5e9e5, #f3f5f2); border-color: #d7ded7; box-shadow: none; color: #707a72; cursor: not-allowed; }
     .customer-activity-stat { background: #fafbf9; border: 1px solid #edf0eb; border-radius: 8px; padding: 12px; }
     .customer-activity-stat span { color: #78827d; display: block; font-size: 13.2px; }
     .customer-activity-stat strong { color: #2c3730; display: block; font-size: 19.2px; margin-top: 6px; }
+    #customer-owing-stat.owing-active { background: linear-gradient(135deg, #fff8eb, #ffe8c7); border-color: #f0d2a7; }
+    #customer-owing-stat.owing-over-month { background: linear-gradient(135deg, #fff1ed, #f3c7bc); border-color: #df9d90; }
+    #customer-owing-stat.owing-over-month #customer-total-owing { color: #8d302a; }
+    .customer-owing-age { border-radius: 999px; display: inline-flex; font-size: 11.5px; line-height: 1.35; margin-top: 7px; padding: 4px 8px; width: fit-content; }
+    .customer-owing-age[hidden] { display: none; }
+    #customer-owing-stat.owing-active .customer-owing-age { background: linear-gradient(120deg, #fff1d8, #f8d7a4); color: #80501b; }
+    #customer-owing-stat.owing-over-month .customer-owing-age { background: linear-gradient(120deg, #f8d2c8, #eaa99d); color: #772b25; }
     .customer-payment-button { background: transparent; border: 0; color: var(--green); cursor: pointer; font-size: 13.2px; font-weight: 700; margin-top: 7px; padding: 0; }
     .customer-payment-button:hover { text-decoration: underline; }
     .customer-payment-button[hidden] { display: none; }
@@ -456,6 +472,7 @@
       .content { padding: 20px 14px 30px; }
       .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
       .panel-header { align-items: flex-start; gap: 10px; }
+      .customer-activity-actions { flex: 1 1 100%; justify-content: flex-start; }
       .table-wrap { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: thin; }
       .activity-item { align-items: flex-start; flex-wrap: wrap; }
       .activity-copy { flex: 1 1 calc(100% - 39px); }
@@ -538,6 +555,10 @@
       .recycle-bin-entry { align-items: flex-start; flex-direction: column; }
       .recycle-bin-actions { flex-wrap: wrap; }
       .customer-activity-summary { gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-left: 12px; padding-right: 12px; }
+      .customer-activity-actions { align-items: stretch; display: grid; gap: 7px; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+      .customer-activity-actions > * { min-width: 0; }
+      .customer-activity-actions > .text-button { padding: 7px; }
+      .appreciation-share-button { width: 100%; }
       .customer-activity-stat { padding: 9px; }
       .customer-activity-stat strong { font-size: 15.6px; }
       #customer-total-owing { font-size: 18px; }
@@ -687,15 +708,14 @@
                 <span class="text-button" id="activity-view-indicator">All activity shown</span>
                 <button class="text-button" id="customer-edit-name" type="button" hidden>Edit customer name</button>
                 <button class="text-button" id="customer-record-activity" type="button" hidden>Record activity</button>
-                <button class="text-button" id="customer-share-activities-jpeg" type="button" hidden>Export activities</button>
-                <button class="text-button" id="customer-share-jpeg" type="button" hidden>Statement JPEG</button>
-                <button class="text-button" id="customer-share-pdf" type="button" hidden>Statement PDF</button>
+                <button class="text-button" id="customer-share-statement" type="button" hidden>Share report</button>
+                <button class="text-button appreciation-share-button" id="customer-appreciation-share" type="button" hidden disabled><span aria-hidden="true">🙏</span><span>Share thank-you card</span></button>
               </div>
             </div>
             <div class="customer-activity-summary" id="customer-activity-summary">
               <div class="customer-activity-stat"><span>Total purchased</span><strong id="customer-total-purchased">—</strong></div>
               <div class="customer-activity-stat"><span>Total received</span><strong id="customer-total-received">—</strong><button class="customer-payment-button" id="customer-record-payment" type="button" hidden>Record payment</button></div>
-              <div class="customer-activity-stat"><span>Total owing</span><strong id="customer-total-owing">—</strong></div>
+              <div class="customer-activity-stat" id="customer-owing-stat"><span>Total owing</span><strong id="customer-total-owing">—</strong><span class="customer-owing-age" id="customer-owing-age" hidden></span></div>
               <div class="customer-activity-stat"><span>Outstanding orders</span><strong id="customer-total-order-owing">—</strong></div>
               <p class="customer-activity-summary-note">Outstanding orders are included in total owing. Activity filters affect the list and activity exports, not these account totals.</p>
             </div>

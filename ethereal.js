@@ -114,6 +114,16 @@
       const $ = (selector) => document.querySelector(selector);
       const sidebarToggleButton = $("#sidebar-toggle");
       if (sidebarToggleButton) {
+        const SIDEBAR_STORAGE_KEY = "ethereal-sidebar-collapsed";
+        if (window.matchMedia("(min-width: 761px)").matches) {
+          try {
+            if (localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true") {
+              document.body.classList.add("sidebar-collapsed");
+            }
+          } catch (error) {
+            console.warn("Could not restore the sidebar preference:", error);
+          }
+        }
         const updateSidebarToggle = () => {
           const expanded = !document.body.classList.contains("sidebar-collapsed");
           const label = expanded ? "Collapse sidebar" : "Expand sidebar";
@@ -123,14 +133,20 @@
         };
         sidebarToggleButton.addEventListener("click", () => {
           document.body.classList.toggle("sidebar-collapsed");
+          if (window.matchMedia("(min-width: 761px)").matches) {
+            try {
+              localStorage.setItem(SIDEBAR_STORAGE_KEY, String(document.body.classList.contains("sidebar-collapsed")));
+            } catch (error) {
+              console.warn("Could not save the sidebar preference:", error);
+            }
+          }
           updateSidebarToggle();
         });
         updateSidebarToggle();
       }
       const recordActivityButton = $("#customer-record-activity");
-      const customerShareJpegButton = $("#customer-share-jpeg");
-      const customerSharePdfButton = $("#customer-share-pdf");
-      const customerShareActivitiesJpegButton = $("#customer-share-activities-jpeg");
+      const customerShareReportButton = $("#customer-share-statement");
+      const customerAppreciationShareButton = $("#customer-appreciation-share");
       const formatMoney = (value) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value || 0);
       const COMPANY_DETAILS = {
         name: "ETHEREAL COLLECTIONS",
@@ -348,6 +364,25 @@
         $("#header-outstanding").hidden = outstanding <= 0;
         $("#header-outstanding").textContent = outstanding > 0 ? `Outstanding: ${formatMoney(outstanding)}` : "";
       };
+      const isFullyRepaid = (customer, purchaseTotal) => {
+        const balance = Number(customer?.balance);
+        return Number.isFinite(balance) && balance <= 0 && purchaseTotal > 0;
+      };
+      const isOwingOverMonth = (purchases) => {
+        const now = new Date();
+        const day = now.getDate();
+        now.setDate(1);
+        now.setMonth(now.getMonth() - 1);
+        const lastDayOfPreviousMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        now.setDate(Math.min(day, lastDayOfPreviousMonth));
+        const cutoff = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+        return purchases.some((purchase) => {
+          const amount = Number(purchase.amount);
+          const paid = Number(purchase.amountPaid || 0);
+          const purchaseDate = String(purchase.date || "").slice(0, 10);
+          return Number.isFinite(amount) && Number.isFinite(paid) && amount > paid && purchaseDate && purchaseDate < cutoff;
+        });
+      };
       const renderCustomers = () => {
         const term = $("#customer-search").value.trim().toLowerCase();
         const status = $("#status-filter").value;
@@ -366,6 +401,12 @@
             .reduce((sum, activity) => sum + Number(activity.amount || 0), 0);
           customerTotals.set(customer.id, { price, paid });
         });
+        const balanceBadge = (customer) => {
+          const balance = Number(customer.balance || 0);
+          if (balance <= 0) return `<span class="balance-pill balance-clear">${formatMoney(balance)}</span>`;
+          const aged = isOwingOverMonth(purchasesByCustomer.get(customer.id) || []);
+          return `<span class="balance-pill ${aged ? "balance-aged" : "balance-owing"}" title="${aged ? "Unpaid purchase is more than one month old" : "Outstanding balance"}">${formatMoney(balance)}${aged ? '<small class="balance-age-label">Over 1 month</small>' : ""}</span>`;
+        };
         let customers = state.customers.filter((customer) => {
           const purchasedItems = state.purchases
             .filter((purchase) => purchase.customerId === customer.id)
@@ -417,12 +458,12 @@
                 <td class="amount">${formatMoney(totalPrice)}</td>
                 <td class="amount">${formatMoney(totalPaid)}</td>`;
             })()}
-            <td class="amount">${formatMoney(customer.balance)}</td>
+            <td class="amount">${balanceBadge(customer)}</td>
             <td>${shortDate(customer.dueDate)}</td>
             <td><span class="status ${statusClass(customer.status)}">${escapeHTML(customer.status)}</span></td>
             <td><div class="row-actions">
               <button class="row-action" type="button" data-edit-customer="${escapeHTML(customer.id)}" aria-label="Edit name for ${escapeHTML(customer.name)}" title="Edit customer name"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
-              <button class="row-action" type="button" data-share-customer="${escapeHTML(customer.id)}" aria-label="Share transaction statement for ${escapeHTML(customer.name)}" title="Share transaction statement"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M5 14v5h14v-5"/></svg></button>
+              <button class="row-action" type="button" data-share-customer="${escapeHTML(customer.id)}" aria-label="Share records for ${escapeHTML(customer.name)}" title="Share customer records"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M5 14v5h14v-5"/></svg></button>
               <button class="row-action" type="button" data-payment="${escapeHTML(customer.id)}" aria-label="Record payment for ${escapeHTML(customer.name)}" title="Record payment">＋</button>
               <button class="row-action delete" type="button" data-delete-customer="${escapeHTML(customer.id)}" aria-label="Delete ${escapeHTML(customer.name)}" title="Delete customer">×</button>
             </div></td>
@@ -734,9 +775,9 @@
         scheduleRecycleBinCleanup();
         showToast(`${entry.customer.name} permanently deleted.`);
       };
-      const filterActivities = (activities) => {
-        const rangeStart = $("#activity-range-start").value;
-        const rangeEnd = $("#activity-range-end").value;
+      const filterActivities = (activities, dateRange = {}) => {
+        const rangeStart = dateRange.rangeStart ?? $("#activity-range-start").value;
+        const rangeEnd = dateRange.rangeEnd ?? $("#activity-range-end").value;
         const activityType = $("#activity-type-filter").value || "all";
         const invalidDateRange = Boolean(rangeStart && rangeEnd && rangeStart > rangeEnd);
         const filteredActivities = invalidDateRange ? [] : activities.filter((activity) => {
@@ -767,11 +808,30 @@
         if (recordActivityButton) {
           recordActivityButton.hidden = managementView !== "customer-activities" || !selectedCustomer;
         }
-        [customerShareJpegButton, customerSharePdfButton].filter(Boolean).forEach((button) => {
-          button.hidden = managementView !== "customer-activities" || !selectedCustomer;
-        });
-        if (customerShareActivitiesJpegButton) {
-          customerShareActivitiesJpegButton.hidden = managementView !== "customer-activities" || !selectedCustomer;
+        if (customerShareReportButton) {
+          customerShareReportButton.hidden = managementView !== "customer-activities" || !selectedCustomer;
+        }
+        if (customerAppreciationShareButton) {
+          const customerPurchases = selectedCustomer
+            ? state.purchases.filter((purchase) => purchase.customerId === selectedCustomer.id)
+            : [];
+          const purchaseTotal = customerPurchases.reduce((total, purchase) => total + Number(purchase.amount || 0), 0);
+          const canShareAppreciation = selectedCustomer && isFullyRepaid(selectedCustomer, purchaseTotal);
+          customerAppreciationShareButton.hidden = managementView !== "customer-activities" || !selectedCustomer;
+          customerAppreciationShareButton.disabled = !canShareAppreciation;
+          customerAppreciationShareButton.title = !selectedCustomer
+            ? "Select an active customer"
+            : purchaseTotal <= 0
+              ? "Available after a customer purchase is recorded"
+              : canShareAppreciation
+                ? "Share payment-completed thank-you card"
+                : "Available after the balance is fully paid";
+          customerAppreciationShareButton.setAttribute(
+            "aria-label",
+            selectedCustomer
+              ? `Share a payment thank-you card with ${selectedCustomer.name}`
+              : "Share a payment thank-you card"
+          );
         }
         const editNameButton = $("#customer-edit-name");
         if (editNameButton) {
@@ -788,6 +848,20 @@
           const totalReceived = customerActivities
             .filter((activity) => activity.type === "payment")
             .reduce((total, activity) => total + Number(activity.amount || 0), 0);
+          const owingCustomer = selectedCustomer || archivedCustomerEntry?.customer;
+          const owingBalance = Number(owingCustomer?.balance || 0);
+          const hasOwing = Number.isFinite(owingBalance) && owingBalance > 0;
+          const owingOverMonth = hasOwing && isOwingOverMonth(customerPurchases);
+          const owingStat = $("#customer-owing-stat");
+          if (owingStat) {
+            owingStat.classList.toggle("owing-active", hasOwing && !owingOverMonth);
+            owingStat.classList.toggle("owing-over-month", owingOverMonth);
+          }
+          const owingAgeLabel = $("#customer-owing-age");
+          if (owingAgeLabel) {
+            owingAgeLabel.hidden = !hasOwing;
+            owingAgeLabel.textContent = owingOverMonth ? "Owing for over a month" : "Owing for one month or less";
+          }
           const totalOrderOwing = customerActivities
             .filter((activity) => activity.type === "order")
             .reduce((total, activity) => total + (orderOwing(activity) || 0), 0);
@@ -797,8 +871,8 @@
           $("#customer-total-received").textContent = selectedCustomer || archivedCustomerEntry
             ? formatMoney(totalReceived)
             : "—";
-          $("#customer-total-owing").textContent = selectedCustomer || archivedCustomerEntry
-            ? formatMoney((selectedCustomer || archivedCustomerEntry.customer).balance)
+          $("#customer-total-owing").textContent = owingCustomer
+            ? formatMoney(owingCustomer.balance)
             : "—";
           $("#customer-total-order-owing").textContent = selectedCustomer || archivedCustomerEntry
             ? formatMoney(totalOrderOwing)
@@ -922,6 +996,7 @@
         renderActivities();
       };
       const openModal = (title, description, fields, submitLabel, onSubmit) => {
+        const previouslyFocused = document.activeElement;
         $("#modal-title").textContent = title;
         $("#modal-description").textContent = description;
         $("#modal-submit").textContent = submitLabel;
@@ -930,6 +1005,7 @@
         $("#form-error").classList.remove("visible");
         $("#modal-fields").innerHTML = fields;
         $("#modal-backdrop").classList.add("open");
+        document.body.classList.add("modal-open");
         const form = $("#modal-form");
         const clearFormError = () => $("#form-error").classList.remove("visible");
         form.oninput = clearFormError;
@@ -940,10 +1016,12 @@
           const result = onSubmit(formData);
           if (result !== false) {
             $("#modal-backdrop").classList.remove("open");
+            document.body.classList.remove("modal-open");
             form.reset();
+            if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
           }
         };
-        window.setTimeout(() => $("#modal-fields input, #modal-fields select, #modal-fields textarea")?.focus(), 0);
+        window.setTimeout(() => document.querySelector("#modal-fields input, #modal-fields select, #modal-fields textarea")?.focus(), 80);
       };
       const createPurchaseItemsEditor = (container, addButton, initialItems, totalInput) => {
         let required = false;
@@ -1887,6 +1965,105 @@
         });
         return canvas;
       };
+      const paymentDateLabel = (payment) => {
+        if (!payment?.date) return "Date not recorded";
+        const date = new Date(`${payment.date}T12:00:00`);
+        return Number.isNaN(date.getTime())
+          ? String(payment.date)
+          : date.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+      };
+      const createPaymentCompletedCanvas = (customer, lastPayment) => {
+        const width = 1080;
+        const height = 1350;
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Canvas is unavailable.");
+
+        const roundedRect = (x, y, rectWidth, rectHeight, radius, color) => {
+          context.fillStyle = color;
+          context.beginPath();
+          context.moveTo(x + radius, y);
+          context.arcTo(x + rectWidth, y, x + rectWidth, y + rectHeight, radius);
+          context.arcTo(x + rectWidth, y + rectHeight, x, y + rectHeight, radius);
+          context.arcTo(x, y + rectHeight, x, y, radius);
+          context.arcTo(x, y, x + rectWidth, y, radius);
+          context.closePath();
+          context.fill();
+        };
+        const drawCenteredText = (text, y, maxWidth, size, color, bold = true) => {
+          let fontSize = size;
+          context.textAlign = "center";
+          context.fillStyle = color;
+          do {
+            context.font = `${bold ? "700" : "400"} ${fontSize}px Arial, sans-serif`;
+            if (context.measureText(text).width <= maxWidth || fontSize <= 20) break;
+            fontSize -= 2;
+          } while (fontSize > 20);
+          context.fillText(text, width / 2, y);
+        };
+
+        const background = context.createLinearGradient(0, 0, width, height);
+        background.addColorStop(0, "#f5f2e9");
+        background.addColorStop(1, "#e5eddf");
+        context.fillStyle = background;
+        context.fillRect(0, 0, width, height);
+        context.shadowColor = "rgba(13, 45, 36, .18)";
+        context.shadowBlur = 32;
+        context.shadowOffsetY = 12;
+        roundedRect(48, 48, 984, 1254, 34, "#ffffff");
+        context.shadowColor = "transparent";
+        context.shadowBlur = 0;
+        context.shadowOffsetY = 0;
+
+        const header = context.createLinearGradient(48, 48, 1032, 430);
+        header.addColorStop(0, "#0d2d24");
+        header.addColorStop(1, "#236047");
+        roundedRect(48, 48, 984, 382, 34, header);
+        context.fillStyle = header;
+        context.fillRect(48, 350, 984, 80);
+
+        drawCenteredText(COMPANY_DETAILS.name, 130, 880, 27, "#dcebb3");
+        roundedRect(360, 178, 360, 48, 24, "rgba(255,255,255,.13)");
+        drawCenteredText("A MOMENT WORTH CELEBRATING", 210, 330, 14, "#ffffff");
+        drawCenteredText("Payment completed", 305, 900, 58, "#ffffff");
+        drawCenteredText("Your account is now paid in full", 356, 880, 22, "#e5eddf", false);
+
+        context.beginPath();
+        context.arc(width / 2, 445, 58, 0, Math.PI * 2);
+        context.fillStyle = "#c8e86b";
+        context.fill();
+        context.beginPath();
+        context.moveTo(1054 / 2, 445);
+        context.lineTo(1070 / 2, 461);
+        context.lineTo(1104 / 2, 425);
+        context.strokeStyle = "#174936";
+        context.lineWidth = 9;
+        context.lineCap = "round";
+        context.lineJoin = "round";
+        context.stroke();
+
+        drawCenteredText(customer.name, 570, 860, 42, "#17201b");
+        drawCenteredText("Thank you for choosing Ethereal Collections.", 620, 880, 22, "#657069", false);
+        roundedRect(112, 686, 856, 268, 22, "#f5f8ef");
+        drawCenteredText("YOUR LAST PAYMENT", 748, 760, 17, "#657069");
+        drawCenteredText(
+          lastPayment ? formatMoney(lastPayment.amount) : "Payment details not recorded",
+          824,
+          780,
+          48,
+          "#174936"
+        );
+        drawCenteredText(paymentDateLabel(lastPayment), 882, 780, 20, "#657069", false);
+
+        roundedRect(272, 1010, 536, 64, 32, "#edf2e2");
+        drawCenteredText("BALANCE OWING  ·  ₦0", 1052, 490, 19, "#174936");
+        drawCenteredText("We appreciate your trust and support.", 1150, 870, 25, "#17201b");
+        drawCenteredText(`${COMPANY_DETAILS.whatsapp}  ·  ${COMPANY_DETAILS.email}`, 1204, 880, 17, "#657069", false);
+        drawCenteredText("With gratitude, Ethereal Collections", 1250, 880, 18, "#174936");
+        return canvas;
+      };
       const canvasJpeg = (canvas) => new Promise((resolve, reject) => {
         canvas.toBlob((blob) => {
           if (blob) resolve(blob);
@@ -1990,13 +2167,64 @@
           showToast("Could not create the statement. Please try again.");
         }
       };
-      const shareCustomerActivities = async (customerId) => {
+      const sharePaymentAppreciation = async (customerId) => {
+        const customer = customerById(customerId);
+        const purchases = state.purchases.filter((purchase) => purchase.customerId === customerId);
+        const purchaseTotal = purchases.reduce((sum, purchase) => sum + Number(purchase.amount || 0), 0);
+        if (!customer || !isFullyRepaid(customer, purchaseTotal)) {
+          showToast("A payment-completed card is unavailable for this customer.");
+          return;
+        }
+        const lastPayment = state.activities
+          .filter((activity) => activity.customerId === customerId && activity.type === "payment")
+          .slice()
+          .sort((first, second) => String(second.date || "").localeCompare(String(first.date || "")))[0] || null;
+        try {
+          const blob = await canvasJpeg(createPaymentCompletedCanvas(customer, lastPayment));
+          const safeName = customer.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "customer";
+          const filename = `payment-completed-${safeName}.jpg`;
+          const message = lastPayment
+            ? `Payment completed for ${customer.name}. Last payment: ${formatMoney(lastPayment.amount)} on ${paymentDateLabel(lastPayment)}. Thank you for choosing Ethereal Collections. 🙏`
+            : `Payment completed for ${customer.name}. Thank you for choosing Ethereal Collections. 🙏`;
+          if (typeof File !== "undefined" && navigator.share && navigator.canShare) {
+            const file = new File([blob], filename, { type: blob.type });
+            try {
+              if (navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: "Payment completed", text: message });
+                showToast("Thank-you card shared.");
+                return;
+              }
+            } catch (error) {
+              if (error.name === "AbortError") return;
+              console.error("Could not share payment-completed card:", error);
+              downloadStatement(blob, filename);
+              showToast("Sharing is unavailable. The thank-you card was downloaded instead.");
+              return;
+            }
+          }
+          downloadStatement(blob, filename);
+          showToast("Thank-you card downloaded. You can share it with the customer from your device.");
+        } catch (error) {
+          console.error("Could not create payment-completed card:", error);
+          showToast(error instanceof Error ? error.message : "Could not create the thank-you card. Please try again.");
+        }
+      };
+      const shareCustomerActivities = async (customerId, timeframeDays) => {
         const customer = customerById(customerId);
         if (!customer) {
           showToast("Customer activities are unavailable.");
           return;
         }
-        const selection = filterActivities(state.activities.filter((activity) => activity.customerId === customerId));
+        if (timeframeDays !== 7 && timeframeDays !== 30) {
+          showToast("Choose a valid activity timeframe.");
+          return;
+        }
+        const rangeEnd = dateOffset(0);
+        const rangeStart = dateOffset(1 - timeframeDays);
+        const selection = filterActivities(
+          state.activities.filter((activity) => activity.customerId === customerId),
+          { rangeStart, rangeEnd }
+        );
         if (selection.invalidDateRange) {
           showToast("The start date must be on or before the end date.");
           return;
@@ -2038,21 +2266,51 @@
           showToast(error instanceof Error ? error.message : "Could not create the activity report. Please try again.");
         }
       };
-      const chooseStatementFormat = (customerId) => {
+      const chooseCustomerShareOptions = (customerId) => {
         const customer = customerById(customerId);
         if (!customer) {
-          showToast("Customer statement is unavailable.");
+          showToast("Customer reports are unavailable.");
           return;
         }
-        openModal("Share transaction statement", `Choose a file format for ${customer.name}'s statement.`, `
+        openModal("Share customer records", `Choose a statement or activity report for ${customer.name}.`, `
           <div class="form-field full">
-            <label for="statement-format">File format</label>
+            <label for="customer-share-type">What would you like to share?</label>
+            <select class="form-control" id="customer-share-type" name="shareType">
+              <option value="statement">Transaction statement</option>
+              <option value="activities">Activity report</option>
+            </select>
+          </div>
+          <div class="form-field full" id="statement-format-field">
+            <label for="statement-format">Statement file format</label>
             <select class="form-control" id="statement-format" name="format">
               <option value="jpeg">JPEG image</option>
               <option value="pdf">PDF document</option>
             </select>
           </div>
-          <p class="form-hint">The statement includes itemized purchases and orders, payment records, transaction totals, and the current balance.</p>`, "Share statement", (data) => {
+          <div class="form-field full" id="activity-timeframe-field">
+            <label for="activity-report-timeframe">Activity report timeframe</label>
+            <select class="form-control" id="activity-report-timeframe" name="timeframe">
+              <option value="30" selected>Last 30 days</option>
+              <option value="7">Last 7 days</option>
+            </select>
+          </div>
+          <p class="form-hint">The timeframe applies to activity reports. Statements continue to use the activity filters currently selected on the page.</p>`, "Share", (data) => {
+          const shareType = String(data.get("shareType"));
+          if (shareType === "activities") {
+            const timeframeDays = Number(data.get("timeframe"));
+            if (timeframeDays !== 7 && timeframeDays !== 30) {
+              $("#form-error").textContent = "Choose a valid activity timeframe.";
+              $("#form-error").classList.add("visible");
+              return false;
+            }
+            shareCustomerActivities(customerId, timeframeDays);
+            return;
+          }
+          if (shareType !== "statement") {
+            $("#form-error").textContent = "Choose a statement or activity report.";
+            $("#form-error").classList.add("visible");
+            return false;
+          }
           const format = String(data.get("format"));
           if (format !== "jpeg" && format !== "pdf") {
             $("#form-error").textContent = "Choose JPEG or PDF.";
@@ -2061,6 +2319,14 @@
           }
           shareCustomerStatement(customerId, format);
         });
+        const shareTypeSelect = $("#customer-share-type");
+        const updateShareFields = () => {
+          const sharingActivities = shareTypeSelect.value === "activities";
+          $("#statement-format-field").style.display = sharingActivities ? "none" : "";
+          $("#activity-timeframe-field").style.display = sharingActivities ? "" : "none";
+        };
+        shareTypeSelect.addEventListener("change", updateShareFields);
+        updateShareFields();
       };
       const logActivity = (preselectedId, preselectedType) => {
         if (!state.customers.length) {
@@ -2616,7 +2882,7 @@
         }
         const shareButton = event.target.closest("[data-share-customer]");
         if (shareButton) {
-          chooseStatementFormat(shareButton.dataset.shareCustomer);
+          chooseCustomerShareOptions(shareButton.dataset.shareCustomer);
           return;
         }
         const deleteButton = event.target.closest("[data-delete-customer]");
@@ -2684,14 +2950,11 @@
       if (recordActivityButton) {
         recordActivityButton.addEventListener("click", () => logActivity(requestedCustomerId));
       }
-      if (customerShareJpegButton) {
-        customerShareJpegButton.addEventListener("click", () => shareCustomerStatement(requestedCustomerId, "jpeg"));
+      if (customerShareReportButton) {
+        customerShareReportButton.addEventListener("click", () => chooseCustomerShareOptions(requestedCustomerId));
       }
-      if (customerSharePdfButton) {
-        customerSharePdfButton.addEventListener("click", () => shareCustomerStatement(requestedCustomerId, "pdf"));
-      }
-      if (customerShareActivitiesJpegButton) {
-        customerShareActivitiesJpegButton.addEventListener("click", () => shareCustomerActivities(requestedCustomerId));
+      if (customerAppreciationShareButton) {
+        customerAppreciationShareButton.addEventListener("click", () => sharePaymentAppreciation(requestedCustomerId));
       }
       document.querySelectorAll(".nav-item[data-view]").forEach((item) => item.addEventListener("click", () => setView(item.dataset.view)));
       const backupPromptEnabledKey = `${STORAGE_KEY}-backup-prompt-enabled`;
@@ -2881,7 +3144,10 @@
           if (event.target === backupPromptBackdrop) closeBackupPrompt();
         });
       }
-      const closeModal = () => $("#modal-backdrop").classList.remove("open");
+      const closeModal = () => {
+        $("#modal-backdrop").classList.remove("open");
+        document.body.classList.remove("modal-open");
+      };
       $("#modal-close").addEventListener("click", closeModal);
       $("#modal-cancel").addEventListener("click", closeModal);
       $("#modal-backdrop").addEventListener("click", (event) => {

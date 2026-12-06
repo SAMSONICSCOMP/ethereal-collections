@@ -309,6 +309,125 @@ td {
   border-radius: 3px;
 }
 
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  zoom: 1.2;
+}
+
+* {
+  font-weight: 900 !important;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+.sidebar,
+.main,
+.topbar,
+.metric-card,
+.panel,
+.button,
+.nav-item,
+.activity-item,
+.table-wrap tbody tr,
+.form-control,
+.search-input,
+.filter-select {
+  transition-timing-function: cubic-bezier(.22, 1, .36, 1);
+}
+
+.sidebar {
+  transition: flex-basis .22s ease, width .22s ease, padding .22s ease;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  backdrop-filter: blur(12px);
+}
+
+.nav-item,
+.button,
+.metric-card,
+.panel,
+.activity-item,
+.customer-suggestion {
+  transition-duration: .18s;
+}
+
+.nav-list > .nav-item,
+.nav-list > form,
+.content > *,
+.metric-card,
+.activity-item,
+.purchase-record {
+  animation-duration: .42s !important;
+  animation-timing-function: cubic-bezier(.22, 1, .36, 1) !important;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid rgba(200, 232, 107, .72);
+  outline-offset: 2px;
+}
+
+.button:disabled,
+button:disabled {
+  cursor: not-allowed;
+  opacity: .58;
+  transform: none;
+}
+
+.table-wrap {
+  scrollbar-color: rgba(23, 73, 54, .35) transparent;
+  scrollbar-width: thin;
+}
+
+.table-wrap::-webkit-scrollbar {
+  height: 7px;
+}
+
+.table-wrap::-webkit-scrollbar-thumb {
+  background: rgba(23, 73, 54, .28);
+  border-radius: 999px;
+}
+
+.toast {
+  max-width: calc(100vw - 24px);
+  text-align: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .metric-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .nav-item:hover {
+    transform: translateX(2px);
+  }
+}
+
 @media (max-width: 760px) {
   .sidebar {
     border-bottom: 3px solid var(--lime);
@@ -421,7 +540,7 @@ td {
 
   .nav-list {
     gap: 5px;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .nav-list > form {
@@ -774,4 +893,124 @@ td {
     scroll-behavior: auto !important;
     transition-duration: .01ms !important;
   }
+}
+
+.balance-pill {
+  align-items: center;
+  border-radius: 999px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  line-height: 1.3;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 5px 9px;
+  white-space: normal;
+}
+
+.balance-clear {
+  background: linear-gradient(125deg, #edf7ed, #d2ead5);
+  color: #24583c;
+}
+
+.balance-owing {
+  background: linear-gradient(125deg, #fff6e8, #ffdda9);
+  color: #80501b;
+}
+
+.balance-aged {
+  background: linear-gradient(125deg, #fff0eb, #eaa99d);
+  box-shadow: inset 0 0 0 1px rgba(142, 48, 42, .16);
+  color: #812f29;
+}
+
+.balance-age-label {
+  background: rgba(129, 47, 41, .1);
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 1.25;
+  padding: 2px 6px;
+}
+
+.customer-activity-actions > button.text-button {
+  align-items: center;
+  appearance: none;
+  background: linear-gradient(135deg, #fff, #edf2e2);
+  border: 1px solid rgba(23, 73, 54, .2);
+  border-radius: 999px;
+  box-shadow: 0 3px 9px rgba(23, 32, 27, .07);
+  color: var(--green);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 700 !important;
+  justify-content: center;
+  line-height: 1.3;
+  min-height: 40px;
+  min-width: 0;
+  padding: 8px 14px;
+  text-decoration: none;
+  transition: background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.customer-activity-actions > button.text-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #f5f8ee, #dce9cf);
+  border-color: rgba(23, 73, 54, .42);
+  box-shadow: 0 5px 12px rgba(23, 73, 54, .13);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+.customer-activity-actions > .appreciation-share-button {
+  background: linear-gradient(120deg, #174936, #43845f);
+  border-color: #174936;
+  color: #fff;
+  gap: 7px;
+  padding-left: 15px;
+  padding-right: 15px;
+}
+
+.customer-activity-actions > .appreciation-share-button:hover:not(:disabled) {
+  background: linear-gradient(120deg, #0d2d24, #2e6d53);
+  border-color: #0d2d24;
+  box-shadow: 0 7px 16px rgba(23, 73, 54, .24);
+}
+
+.customer-activity-actions > .appreciation-share-button:disabled {
+  background: linear-gradient(120deg, #e8ede7, #f4f6f1);
+  border-color: #d7ded7;
+  box-shadow: none;
+  color: #68736b;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+@media (max-width: 520px) {
+  .customer-activity-actions > button.text-button {
+    overflow-wrap: anywhere;
+    padding-left: 8px;
+    padding-right: 8px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 760px) {
+  .customer-activity-actions {
+    align-items: stretch;
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .customer-activity-actions > button.text-button {
+    font-size: 12px;
+    padding: 7px 8px;
+  }
+}
+
+.management-page.management-view-customer-activities .customer-activity-actions {
+  align-items: stretch;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
