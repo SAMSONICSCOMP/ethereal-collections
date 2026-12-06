@@ -3156,6 +3156,17 @@
           showToast("Could not download the backup.");
         }
       };
+      const copyBackupForSharing = async (backupText) => {
+        if (!navigator.clipboard?.writeText) return false;
+        try {
+          await navigator.clipboard.writeText(backupText);
+          showToast("Backup copied. Paste it into another app or save it as a .json file.");
+          return true;
+        } catch (error) {
+          console.error("Could not copy backup for sharing:", error);
+          return false;
+        }
+      };
       if (exportBackupButton) {
         exportBackupButton.addEventListener("click", () => {
           closeBackupMenu();
@@ -3166,29 +3177,34 @@
       if (shareBackupButton) {
         shareBackupButton.addEventListener("click", async () => {
           closeBackupMenu();
+          let backupText = "";
           try {
             const backup = createBackupPayload(state);
-            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+            backupText = JSON.stringify(backup, null, 2);
+            const blob = new Blob([backupText], { type: "application/json" });
             const filename = `ethereal-collections-backup-${dateOffset(0)}.json`;
-            if (typeof File === "undefined" || typeof navigator.share !== "function") {
-              downloadBackupWithMessage("Backup downloaded. You can share it from your device.");
-              return;
+            const title = "Ethereal Collections backup";
+            if (typeof navigator.share === "function") {
+              const file = typeof File === "undefined" ? null : new File([blob], filename, { type: "application/json" });
+              if (file && (typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] }))) {
+                await navigator.share({ files: [file], title, text: "Backup file for Ethereal Collections." });
+                showToast("Backup shared.");
+                return;
+              }
+              const textShare = { title, text: backupText };
+              if (typeof navigator.canShare !== "function" || navigator.canShare(textShare)) {
+                await navigator.share(textShare);
+                showToast("Backup shared as JSON text.");
+                return;
+              }
             }
-            const file = new File([blob], filename, { type: "application/json" });
-            if (typeof navigator.canShare === "function" && !navigator.canShare({ files: [file] })) {
-              downloadBackupWithMessage("Backup downloaded. This browser cannot share backup files directly.");
-              return;
-            }
-            await navigator.share({
-              files: [file],
-              title: "Ethereal Collections backup",
-              text: "Backup file for Ethereal Collections."
-            });
-            showToast("Backup shared.");
+            if (await copyBackupForSharing(backupText)) return;
+            downloadBackupWithMessage("Backup downloaded. This browser cannot share or copy backup data.");
           } catch (error) {
             if (error?.name === "AbortError") return;
             console.error("Could not share backup:", error);
-            downloadBackupWithMessage("Backup downloaded. The share interface could not share this file.");
+            if (backupText && await copyBackupForSharing(backupText)) return;
+            downloadBackupWithMessage("Backup downloaded. Sharing was unavailable.");
           }
         });
       }

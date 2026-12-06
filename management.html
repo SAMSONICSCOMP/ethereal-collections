@@ -624,9 +624,16 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
             </summary>
             <div class="backup-menu-content" aria-label="Backup actions">
+              <button type="button" id="share-backup-button">Share backup</button>
               <button type="button" id="export-backup-button">Download backup</button>
               <button type="button" id="restore-backup-button">Restore backup</button>
-              <button type="button" id="share-backup-button">Share backup</button>
+              <label class="backup-menu-setting" for="backup-prompt-enabled">
+                <input type="checkbox" id="backup-prompt-enabled" checked>
+                <span class="backup-menu-setting-copy">
+                  <strong>Startup backup reminders</strong>
+                  <small>Ask at startup and warn before leaving.</small>
+                </span>
+              </label>
             </div>
           </details>
           <span class="local-status" id="local-status" role="status" aria-live="polite">Stored locally</span>
@@ -651,7 +658,6 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14m-7-7h14"/></svg> Add customer
               </button>
             </div>
-            <label class="backup-note backup-prompt-setting"><input type="checkbox" id="backup-prompt-enabled" checked> Ask about backup/restore at startup and warn before leaving</label>
           </div>
         </section>
 

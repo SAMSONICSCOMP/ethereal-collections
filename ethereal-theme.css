@@ -215,6 +215,42 @@ h1 {
   outline: none;
 }
 
+.backup-menu-setting {
+  align-items: flex-start;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  cursor: pointer;
+  display: flex;
+  gap: 9px;
+  margin-top: 4px;
+  padding: 11px 9px 7px;
+}
+
+.backup-menu-setting input {
+  accent-color: var(--green);
+  flex: 0 0 auto;
+  height: 16px;
+  margin: 2px 0 0;
+  width: 16px;
+}
+
+.backup-menu-setting-copy {
+  display: grid;
+  gap: 3px;
+}
+
+.backup-menu-setting-copy strong {
+  color: var(--green-dark);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.backup-menu-setting-copy small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
 .button-danger {
   border-radius: 3px;
 }
