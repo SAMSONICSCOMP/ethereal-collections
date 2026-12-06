@@ -87,10 +87,10 @@ h1, h2, h3, .panel-title, .modal-heading h2 {
 .topbar-company-name {
   color: var(--green-dark);
   font-family: "Space Grotesk", sans-serif;
-  font-size: clamp(14px, 1.45vw, 19px);
+  font-size: clamp(17px, 2.1vw, 26px);
   font-weight: 700;
-  letter-spacing: -.025em;
-  line-height: 1.15;
+  letter-spacing: -.035em;
+  line-height: 1.1;
   overflow-wrap: anywhere;
 }
 
