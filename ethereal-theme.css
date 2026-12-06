@@ -429,6 +429,164 @@ button:disabled {
 }
 
 @media (max-width: 760px) {
+  body.overview-page {
+    font-size: 100%;
+    min-width: 0;
+    zoom: 1;
+  }
+
+  body.overview-page * {
+    font-weight: 400 !important;
+  }
+
+  body.overview-page .brand-wordmark,
+  body.overview-page .nav-item,
+  body.overview-page .nav-label,
+  body.overview-page .privacy-title,
+  body.overview-page .company-contact-card strong,
+  body.overview-page .eyebrow,
+  body.overview-page h1,
+  body.overview-page h2,
+  body.overview-page .button,
+  body.overview-page .metric-label,
+  body.overview-page .metric-value,
+  body.overview-page .metric-note strong,
+  body.overview-page .order-metric-summary strong,
+  body.overview-page .panel-title,
+  body.overview-page .text-button,
+  body.overview-page .avatar,
+  body.overview-page .customer-avatar,
+  body.overview-page .customer-name,
+  body.overview-page .activity-text strong,
+  body.overview-page .activity-amount,
+  body.overview-page .activity-edit,
+  body.overview-page .activity-delete,
+  body.overview-page .bottom-note strong,
+  body.overview-page .outstanding-indicator {
+    font-weight: 700 !important;
+  }
+
+  body.overview-page .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  body.overview-page .page-heading > div:last-child {
+    min-width: 0;
+    width: 100%;
+  }
+
+  body.overview-page .heading-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+
+  body.overview-page .heading-actions .button {
+    flex: 1 1 130px;
+    min-height: 44px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: 8px;
+    text-align: center;
+    white-space: normal;
+  }
+
+  body.overview-page .backup-note {
+    max-width: none;
+  }
+
+  body.overview-page .metric-orders {
+    grid-column: 1 / -1;
+  }
+
+  body.overview-page .topbar-right {
+    flex: 0 1 auto;
+    gap: 7px;
+  }
+
+  body.overview-page .outstanding-indicator {
+    max-width: 42vw;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  body.overview-page #activity-panel .panel-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  body.overview-page #activity-panel .panel-header > div {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  body.overview-page #activity-panel .text-button {
+    min-height: 40px;
+    padding: 8px 0;
+  }
+
+  body.overview-page .activity-list {
+    padding: 0 12px 8px;
+  }
+
+  body.overview-page .activity-item {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 0;
+  }
+
+  body.overview-page .activity-symbol {
+    flex-basis: 36px;
+    height: 36px;
+  }
+
+  body.overview-page .activity-copy {
+    flex: 1 1 calc(100% - 44px);
+  }
+
+  body.overview-page .activity-text,
+  body.overview-page .activity-meta {
+    overflow-wrap: anywhere;
+  }
+
+  body.overview-page .activity-amount {
+    margin: 0 0 0 44px;
+    padding-left: 0;
+  }
+
+  body.overview-page .order-status-menu {
+    margin-left: 0;
+  }
+
+  body.overview-page .order-status-menu select {
+    min-height: 44px;
+    width: auto;
+  }
+
+  body.overview-page .activity-edit {
+    align-self: center;
+    min-height: 40px;
+    margin-left: 44px;
+    padding: 8px 10px;
+  }
+
+  body.overview-page .activity-delete {
+    align-self: center;
+    min-height: 40px;
+    padding: 8px 10px;
+  }
+
+  body.overview-page .bottom-note {
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 11px;
+  }
+
   .sidebar {
     border-bottom: 3px solid var(--lime);
     padding: 12px 14px 10px;

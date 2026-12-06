@@ -53,7 +53,8 @@
     .sidebar-toggle:focus-visible { outline: 3px solid rgba(46,109,83,.25); outline-offset: 2px; }
     .sidebar-toggle svg { height: 20px; width: 20px; }
     .brand { display: block; padding: 0; }
-    .brand-logo { border-radius: 7px; display: block; height: 62px; object-fit: cover; object-position: center top; width: 100%; }
+    .brand-wordmark { color: #f4f7f2; display: grid; font-family: "Space Grotesk", sans-serif; font-size: 25px; font-weight: 700; letter-spacing: -.045em; line-height: 1.05; }
+    .brand-wordmark span:last-child { color: #c8e86b; }
     .nav-label { align-items: center; color: #b7cbbb; display: flex; font-size: 13.2px; font-weight: 750; gap: 9px; letter-spacing: 1.6px; margin: 29px 12px 13px; text-transform: uppercase; }
     .nav-label::before { background: linear-gradient(135deg, #70e0b5, #8cb8ff); border-radius: 50%; content: ""; height: 8px; width: 8px; }
     .nav-list { display: grid; gap: 8px; }
@@ -432,11 +433,14 @@
   </style>
   <link rel="stylesheet" href="ethereal-theme.css">
 </head>
-<body>
+<body class="overview-page">
   <div class="app-shell">
     <aside class="sidebar" id="app-sidebar">
       <div class="brand">
-        <img class="brand-logo" src="assets/ethereal-collections-logo.png" alt="Ethereal Collections and Fashion Empire">
+        <div class="brand-wordmark" role="img" aria-label="Ethereal Collections and Fashion Empire">
+          <span>Ethereal</span>
+          <span>Collections</span>
+        </div>
       </div>
       <div class="nav-label">Workspace</div>
       <nav class="nav-list" aria-label="Main navigation">
