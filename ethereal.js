@@ -980,7 +980,8 @@
           const activityAmount = activity.type === "payment" || activity.type === "purchase"
             ? `<div class="activity-amount">${activity.type === "payment" ? "+" : ""}${formatMoney(activity.amount)}</div>`
             : isOrder ? `<div class="activity-amount order-amount">Paid ${formatMoney(orderPaid(activity))}</div>` : "";
-          return `<div class="activity-item${isOrder ? ` order-activity${delivered ? " order-delivered" : ""}` : ""}"><div class="activity-symbol ${isOrder ? "order" : activity.type === "payment" || activity.type === "purchase" ? "payment" : activity.type === "reminder" ? "reminder" : "note"}">${symbols[activity.type] || symbols.note}</div><div class="activity-copy"><div class="activity-text">${customerName} · ${isOrder ? "Order: " : ""}${escapeHTML(activity.note || "Activity logged")}${isOrder ? ` · ${orderStatus}` : ""}</div><div class="activity-meta">${orderMeta}</div></div>${activityAmount}${deliveryToggle}${editButton}${deleteButton}</div>`;
+          const shareButton = `<button class="activity-share" type="button" data-share-activity="${escapeHTML(activity.id)}" aria-label="Share ${escapeHTML(activity.type || "activity")} for ${escapeHTML(name)}" title="Share this activity">Share</button>`;
+          return `<div class="activity-item${isOrder ? ` order-activity${delivered ? " order-delivered" : ""}` : ""}"><div class="activity-symbol ${isOrder ? "order" : activity.type === "payment" || activity.type === "purchase" ? "payment" : activity.type === "reminder" ? "reminder" : "note"}">${symbols[activity.type] || symbols.note}</div><div class="activity-copy"><div class="activity-text">${customerName} · ${isOrder ? "Order: " : ""}${escapeHTML(activity.note || "Activity logged")}${isOrder ? ` · ${orderStatus}` : ""}</div><div class="activity-meta">${orderMeta}</div></div>${activityAmount}${deliveryToggle}${shareButton}${editButton}${deleteButton}</div>`;
         }).join("") : managementView === "customer-activities"
           ? `<div class="activity-empty">${invalidDateRange ? "The start date must be on or before the end date." : activities.length ? "No activities match the selected filters." : managementView === "customer-activities" ? "No recorded activity for this customer yet." : "No recorded activity yet."}</div>`
           : '<div class="activity-empty">No activity yet. Log a customer interaction to get started.</div>';
@@ -2256,6 +2257,64 @@
           showToast(error instanceof Error ? error.message : "Could not create the thank-you card. Please try again.");
         }
       };
+      const shareLoggedActivity = async (activityId) => {
+        const activity = state.activities.find((item) => item.id === activityId);
+        if (!activity) {
+          showToast("This activity is no longer available.");
+          return;
+        }
+        const customer = customerById(activity.customerId) ||
+          recycleBinEntryByCustomerId(activity.customerId)?.customer;
+        const customerName = customer?.name || "Removed customer";
+        const typeLabels = {
+          order: "Customer order",
+          payment: "Payment received",
+          purchase: "Credit purchase",
+          reminder: "Payment reminder",
+          note: "Customer note"
+        };
+        const details = [`Details: ${activity.note || "Activity logged"}`];
+        if (activity.type === "payment") {
+          details.push(`Amount received: ${formatMoney(activity.amount)}`);
+        } else if (activity.type === "purchase") {
+          details.push(`Purchase total: ${formatMoney(purchaseForActivity(activity)?.amount ?? activity.amount)}`);
+        } else if (activity.type === "order") {
+          details.push(`Order total: ${hasOrderPrice(activity) ? formatMoney(orderPriceForActivity(activity)) : "Price not recorded"}`);
+          details.push(`Amount paid: ${formatMoney(orderPaid(activity))}`);
+          const owing = orderOwing(activity);
+          details.push(`Outstanding: ${owing === null ? "Not recorded" : formatMoney(owing)}`);
+          details.push(`Status: ${!hasOrderPrice(activity) ? "Price needed" : activity.delivered ? "Delivered" : "Item on the way"}`);
+        }
+        const text = [
+          COMPANY_DETAILS.name,
+          typeLabels[activity.type] || "Customer activity",
+          `Customer: ${customerName}`,
+          `Date: ${shortDate(activity.date)}`,
+          ...details
+        ].join("\n");
+        if (typeof navigator.share === "function") {
+          try {
+            await navigator.share({ title: typeLabels[activity.type] || "Customer activity", text });
+            showToast("Activity shared.");
+          } catch (error) {
+            if (error.name === "AbortError") return;
+            console.error("Could not share activity:", error);
+            showToast("Could not open the share interface. Please try again.");
+          }
+          return;
+        }
+        if (navigator.clipboard?.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            showToast("Activity copied. You can paste it into a message.");
+          } catch (error) {
+            console.error("Could not copy activity for sharing:", error);
+            showToast("Could not share this activity in your browser.");
+          }
+          return;
+        }
+        showToast("Activity sharing is not supported in this browser.");
+      };
       const shareCustomerActivities = async (customerId, timeframeDays) => {
         const customer = customerById(customerId);
         if (!customer) {
@@ -2949,6 +3008,11 @@
         if (button) logActivity(button.dataset.payment);
       });
       $("#activity-list").addEventListener("click", (event) => {
+        const shareButton = event.target.closest("[data-share-activity]");
+        if (shareButton) {
+          shareLoggedActivity(shareButton.dataset.shareActivity);
+          return;
+        }
         const button = event.target.closest("[data-edit-activity]");
         if (button) {
           editActivity(button.dataset.editActivity);
@@ -3059,6 +3123,19 @@
         event.preventDefault();
         event.returnValue = "";
       });
+      const backupMenu = $(".backup-menu");
+      const closeBackupMenu = () => {
+        if (backupMenu) backupMenu.open = false;
+      };
+      document.addEventListener("click", (event) => {
+        if (backupMenu?.open && !backupMenu.contains(event.target)) closeBackupMenu();
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && backupMenu?.open) {
+          closeBackupMenu();
+          backupMenu.querySelector("summary").focus();
+        }
+      });
       const exportBackupButton = $("#export-backup-button");
       const downloadBackup = () => {
         const backup = createBackupPayload(state);
@@ -3070,11 +3147,63 @@
         link.click();
         window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
       };
-      if (exportBackupButton) exportBackupButton.addEventListener("click", downloadBackup);
+      const downloadBackupWithMessage = (message) => {
+        try {
+          downloadBackup();
+          showToast(message);
+        } catch (error) {
+          console.error("Could not download backup:", error);
+          showToast("Could not download the backup.");
+        }
+      };
+      if (exportBackupButton) {
+        exportBackupButton.addEventListener("click", () => {
+          closeBackupMenu();
+          downloadBackupWithMessage("Backup downloaded.");
+        });
+      }
+      const shareBackupButton = $("#share-backup-button");
+      if (shareBackupButton) {
+        shareBackupButton.addEventListener("click", async () => {
+          closeBackupMenu();
+          try {
+            const backup = createBackupPayload(state);
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+            const filename = `ethereal-collections-backup-${dateOffset(0)}.json`;
+            if (typeof File === "undefined" || typeof navigator.share !== "function") {
+              downloadBackupWithMessage("Backup downloaded. You can share it from your device.");
+              return;
+            }
+            const file = new File([blob], filename, { type: "application/json" });
+            if (typeof navigator.canShare === "function" && !navigator.canShare({ files: [file] })) {
+              downloadBackupWithMessage("Backup downloaded. This browser cannot share backup files directly.");
+              return;
+            }
+            await navigator.share({
+              files: [file],
+              title: "Ethereal Collections backup",
+              text: "Backup file for Ethereal Collections."
+            });
+            showToast("Backup shared.");
+          } catch (error) {
+            if (error?.name === "AbortError") return;
+            console.error("Could not share backup:", error);
+            downloadBackupWithMessage("Backup downloaded. The share interface could not share this file.");
+          }
+        });
+      }
       const restoreBackupButton = $("#restore-backup-button");
       const restoreBackupFile = $("#restore-backup-file");
       if (restoreBackupButton && restoreBackupFile) {
-        restoreBackupButton.addEventListener("click", () => restoreBackupFile.click());
+        restoreBackupButton.addEventListener("click", () => {
+          closeBackupMenu();
+          try {
+            restoreBackupFile.click();
+          } catch (error) {
+            console.error("Could not open backup file picker:", error);
+            showToast("Could not open the backup file picker.");
+          }
+        });
         restoreBackupFile.addEventListener("change", async () => {
           const file = restoreBackupFile.files[0];
           if (!file) return;

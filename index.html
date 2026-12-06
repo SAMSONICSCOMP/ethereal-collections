@@ -297,10 +297,10 @@
     .order-delivery-toggle input { accent-color: var(--green); margin: 0; }
     .order-status-menu { color: #68756c; display: grid; flex: 0 0 auto; font-size: 13.2px; gap: 4px; }
     .order-status-menu select { background: white; border: 1px solid #e2e7e1; border-radius: 5px; color: #536258; font-size: 13.2px; padding: 5px 18px 5px 6px; }
-    .activity-edit, .activity-delete { align-self: center; background: transparent; border: 0; font-size: 13.2px; font-weight: 700; padding: 5px 0 5px 5px; }
-    .activity-edit { color: var(--green); }
+    .activity-share, .activity-edit, .activity-delete { align-self: center; background: transparent; border: 0; font-size: 13.2px; font-weight: 700; padding: 5px 0 5px 5px; }
+    .activity-share, .activity-edit { color: var(--green); }
     .activity-delete { color: var(--red); }
-    .activity-edit:hover, .activity-delete:hover { text-decoration: underline; }
+    .activity-share:hover, .activity-edit:hover, .activity-delete:hover { text-decoration: underline; }
     .activity-empty { color: #8b948e; font-size: 15.6px; padding: 25px 0; text-align: center; }
 
     .bottom-note { align-items: flex-start; background: #eef3ee; border: 1px solid #e5ece5; border-radius: 8px; color: #637368; display: flex; font-size: 14.4px; gap: 9px; line-height: 1.55; margin-top: 17px; padding: 11px 13px; }
@@ -427,7 +427,7 @@
       .modal-actions { flex-wrap: wrap; }
       .modal-actions .button { flex: 1; }
       .activity-amount, .order-status-menu { margin-left: 39px; }
-      .activity-edit, .activity-delete { min-height: 40px; }
+      .activity-share, .activity-edit, .activity-delete { min-height: 40px; }
       .bottom-note { font-size: 14.4px; }
     }
   </style>
@@ -475,7 +475,23 @@
           </button>
           <div class="breadcrumb"><span class="breadcrumb-context">Workspace <span aria-hidden="true">/</span></span> <strong id="breadcrumb-label">Overview</strong></div>
         </div>
-        <div class="topbar-right"><span class="local-status" id="local-status" role="status" aria-live="polite">Stored locally</span><div class="avatar" aria-label="Ethereal Collections">EC</div><div class="outstanding-indicator" id="header-outstanding" role="status" hidden></div></div>
+        <div class="topbar-right">
+          <details class="backup-menu">
+            <summary aria-label="Backup options">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M8 7V4h8v3m-4 4v5m-2-2 2 2 2-2"/></svg>
+              <span>Backup</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </summary>
+            <div class="backup-menu-content" aria-label="Backup actions">
+              <button type="button" id="export-backup-button">Download backup</button>
+              <button type="button" id="restore-backup-button">Restore backup</button>
+              <button type="button" id="share-backup-button">Share backup</button>
+            </div>
+          </details>
+          <span class="local-status" id="local-status" role="status" aria-live="polite">Stored locally</span>
+          <div class="avatar" aria-label="Ethereal Collections">EC</div>
+          <div class="outstanding-indicator" id="header-outstanding" role="status" hidden></div>
+        </div>
       </header>
 
       <div class="content">

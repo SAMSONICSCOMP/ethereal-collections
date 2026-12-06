@@ -338,10 +338,10 @@
     .activity-item.order-delivered .activity-amount.order-amount { color: var(--green); }
     .order-delivery-toggle { align-items: center; color: #68756c; display: inline-flex; flex: 0 0 auto; font-size: 13.2px; gap: 5px; }
     .order-delivery-toggle input { accent-color: var(--green); margin: 0; }
-    .activity-edit, .activity-delete { align-self: center; background: transparent; border: 0; font-size: 13.2px; font-weight: 700; padding: 5px 0 5px 5px; }
-    .activity-edit { color: var(--green); }
+    .activity-share, .activity-edit, .activity-delete { align-self: center; background: transparent; border: 0; font-size: 13.2px; font-weight: 700; padding: 5px 0 5px 5px; }
+    .activity-share, .activity-edit { color: var(--green); }
     .activity-delete { color: var(--red); }
-    .activity-edit:hover, .activity-delete:hover { text-decoration: underline; }
+    .activity-share:hover, .activity-edit:hover, .activity-delete:hover { text-decoration: underline; }
     .activity-empty { color: #8b948e; font-size: 15.6px; padding: 25px 0; text-align: center; }
     #customer-activity-summary, #customer-activity-range { display: none; }
     .management-page.management-view-customer-activities #customer-activity-summary { display: grid; }
@@ -550,7 +550,7 @@
       .modal-actions { flex-wrap: wrap; }
       .modal-actions .button { flex: 1; }
       .activity-amount, .order-status-menu { margin-left: 39px; }
-      .activity-edit, .activity-delete { min-height: 40px; }
+      .activity-share, .activity-edit, .activity-delete { min-height: 40px; }
       .bottom-note { font-size: 14.4px; }
       .recycle-bin-entry { align-items: flex-start; flex-direction: column; }
       .recycle-bin-actions { flex-wrap: wrap; }
@@ -616,7 +616,23 @@
           </button>
           <div class="breadcrumb"><span class="breadcrumb-context">Workspace <span aria-hidden="true">/</span></span> <strong id="breadcrumb-label">Management</strong></div>
         </div>
-        <div class="topbar-right"><span class="local-status" id="local-status" role="status" aria-live="polite">Stored locally</span><div class="avatar" aria-label="Ethereal Collections">EC</div><div class="outstanding-indicator" id="header-outstanding" role="status" hidden></div></div>
+        <div class="topbar-right">
+          <details class="backup-menu">
+            <summary aria-label="Backup options">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M8 7V4h8v3m-4 4v5m-2-2 2 2 2-2"/></svg>
+              <span>Backup</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </summary>
+            <div class="backup-menu-content" aria-label="Backup actions">
+              <button type="button" id="export-backup-button">Download backup</button>
+              <button type="button" id="restore-backup-button">Restore backup</button>
+              <button type="button" id="share-backup-button">Share backup</button>
+            </div>
+          </details>
+          <span class="local-status" id="local-status" role="status" aria-live="polite">Stored locally</span>
+          <div class="avatar" aria-label="Ethereal Collections">EC</div>
+          <div class="outstanding-indicator" id="header-outstanding" role="status" hidden></div>
+        </div>
       </header>
 
       <div class="content">
@@ -634,9 +650,6 @@
               <button class="button button-primary" type="button" id="add-customer-button">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14m-7-7h14"/></svg> Add customer
               </button>
-              <button class="button button-secondary" type="button" id="export-backup-button">Download backup</button>
-              <button class="button button-secondary" type="button" id="restore-backup-button">Restore backup</button>
-              <input id="restore-backup-file" type="file" accept="application/json,.json" hidden>
             </div>
             <label class="backup-note backup-prompt-setting"><input type="checkbox" id="backup-prompt-enabled" checked> Ask about backup/restore at startup and warn before leaving</label>
           </div>
@@ -861,6 +874,7 @@
       </div>
     </section>
   </div>
+  <input id="restore-backup-file" type="file" accept="application/json,.json" hidden>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="backup-core.js" defer></script>

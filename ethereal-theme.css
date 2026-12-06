@@ -142,6 +142,79 @@ h1 {
   border-color: var(--green);
 }
 
+.backup-menu {
+  flex: 0 0 auto;
+  position: relative;
+}
+
+.backup-menu > summary {
+  align-items: center;
+  background: var(--paper);
+  border: 1px solid rgba(23, 32, 27, .3);
+  border-radius: 3px;
+  color: var(--green);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  gap: 6px;
+  list-style: none;
+  min-height: 36px;
+  padding: 6px 9px;
+  white-space: nowrap;
+}
+
+.backup-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.backup-menu > summary:hover,
+.backup-menu[open] > summary {
+  background: var(--green-pale);
+  border-color: var(--green);
+}
+
+.backup-menu > summary svg {
+  height: 15px;
+  width: 15px;
+}
+
+.backup-menu-content {
+  animation: ethereal-pop .24s ease backwards;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: 0 12px 30px rgba(23, 32, 27, .16);
+  display: grid;
+  gap: 3px;
+  min-width: 190px;
+  padding: 6px;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+}
+
+.backup-menu-content button {
+  background: transparent;
+  border: 0;
+  border-radius: 3px;
+  color: var(--green-dark);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  padding: 9px 10px;
+  text-align: left;
+  width: 100%;
+}
+
+.backup-menu-content button:hover,
+.backup-menu-content button:focus-visible {
+  background: var(--green-pale);
+  outline: none;
+}
+
 .button-danger {
   border-radius: 3px;
 }
@@ -459,6 +532,7 @@ button:disabled {
   body.overview-page .customer-name,
   body.overview-page .activity-text strong,
   body.overview-page .activity-amount,
+  body.overview-page .activity-share,
   body.overview-page .activity-edit,
   body.overview-page .activity-delete,
   body.overview-page .bottom-note strong,
@@ -572,10 +646,17 @@ button:disabled {
     width: auto;
   }
 
-  body.overview-page .activity-edit {
+  body.overview-page .activity-share {
     align-self: center;
     min-height: 40px;
     margin-left: 44px;
+    padding: 8px 10px;
+  }
+
+  body.overview-page .activity-edit {
+    align-self: center;
+    min-height: 40px;
+    margin-left: 0;
     padding: 8px 10px;
   }
 
@@ -963,7 +1044,7 @@ button:disabled {
     margin-left: 44px;
   }
 
-  .activity-edit, .activity-delete {
+  .activity-share, .activity-edit, .activity-delete {
     min-height: 40px;
     padding: 8px;
   }
@@ -1215,4 +1296,16 @@ button:disabled {
   align-items: stretch;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 380px) {
+  .backup-menu > summary {
+    gap: 3px;
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .backup-menu > summary span {
+    display: none;
+  }
 }
