@@ -74,8 +74,18 @@ h1, h2, h3, .panel-title, .modal-heading h2 {
 }
 
 .topbar {
+  align-items: center;
   background: rgba(252, 251, 247, .94);
   border-bottom-color: var(--line);
+  column-gap: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  height: auto;
+  min-height: 84px;
+  padding-bottom: 10px;
+  padding-top: 10px;
+  row-gap: 6px;
 }
 
 .topbar-branding {
@@ -107,11 +117,24 @@ h1, h2, h3, .panel-title, .modal-heading h2 {
   overflow-wrap: anywhere;
 }
 
-.topbar-right {
-  align-items: end;
-  display: grid;
-  gap: 4px;
-  justify-items: end;
+.topbar-left {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.workspace-context-group {
+  align-self: center;
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  grid-column: 2;
+  grid-row: 1;
+  justify-content: flex-end;
+  justify-self: end;
+  max-width: 45vw;
+  min-width: 0;
 }
 
 .workspace-context {
@@ -126,7 +149,13 @@ h1, h2, h3, .panel-title, .modal-heading h2 {
 .topbar-right-info {
   align-items: center;
   display: flex;
+  flex-wrap: wrap;
   gap: 14px;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-content: flex-end;
+  justify-self: end;
+  max-width: 100%;
   min-width: 0;
 }
 

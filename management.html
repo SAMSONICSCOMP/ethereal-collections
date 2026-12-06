@@ -619,32 +619,32 @@
             <span id="breadcrumb-label" hidden>Management</span>
           </div>
         </div>
-        <div class="topbar-right">
+        <div class="workspace-context-group">
           <div class="workspace-context">Workspace</div>
-          <div class="topbar-right-info">
-            <span class="local-status" id="local-status" role="status" aria-live="polite">Stored locally</span>
-            <div class="avatar" aria-label="Ethereal Collections">EC</div>
-            <div class="outstanding-indicator" id="header-outstanding" role="status" hidden></div>
-            <details class="backup-menu">
-              <summary aria-label="Backup options">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M8 7V4h8v3m-4 4v5m-2-2 2 2 2-2"/></svg>
-                <span>Backup</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-              </summary>
-              <div class="backup-menu-content" aria-label="Backup actions">
-                <button type="button" id="share-backup-button">Share backup</button>
-                <button type="button" id="export-backup-button">Download backup</button>
-                <button type="button" id="restore-backup-button">Restore backup</button>
-                <label class="backup-menu-setting" for="backup-prompt-enabled">
-                  <input type="checkbox" id="backup-prompt-enabled" checked>
-                  <span class="backup-menu-setting-copy">
-                    <strong>Startup backup reminders</strong>
-                    <small>Ask at startup and warn before leaving.</small>
-                  </span>
-                </label>
-              </div>
-            </details>
-          </div>
+          <div class="outstanding-indicator" id="header-outstanding" role="status" hidden></div>
+        </div>
+        <div class="topbar-right-info">
+          <span class="local-status" id="local-status" role="status" aria-live="polite">Stored locally</span>
+          <div class="avatar" aria-label="Ethereal Collections">EC</div>
+          <details class="backup-menu">
+            <summary aria-label="Backup options">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16l-1 13H5L4 7Z"/><path d="M8 7V4h8v3m-4 4v5m-2-2 2 2 2-2"/></svg>
+              <span>Backup</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </summary>
+            <div class="backup-menu-content" aria-label="Backup actions">
+              <button type="button" id="share-backup-button">Share backup</button>
+              <button type="button" id="export-backup-button">Download backup</button>
+              <button type="button" id="restore-backup-button">Restore backup</button>
+              <label class="backup-menu-setting" for="backup-prompt-enabled">
+                <input type="checkbox" id="backup-prompt-enabled" checked>
+                <span class="backup-menu-setting-copy">
+                  <strong>Startup backup reminders</strong>
+                  <small>Ask at startup and warn before leaving.</small>
+                </span>
+              </label>
+            </div>
+          </details>
         </div>
       </header>
 
