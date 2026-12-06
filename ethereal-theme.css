@@ -633,6 +633,34 @@ button:disabled {
     margin-bottom: 14px;
   }
 
+  .metric-orders {
+    grid-column: 1 / -1;
+  }
+
+  .order-metric-summary {
+    gap: 6px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .order-metric-summary div {
+    padding: 0 4px;
+    text-align: center;
+  }
+
+  .order-metric-summary div:nth-child(2),
+  .order-metric-summary div:last-child {
+    padding-left: 4px;
+  }
+
+  .order-metric-summary span {
+    font-size: clamp(10px, 3vw, 12px);
+    overflow-wrap: anywhere;
+  }
+
+  .order-metric-summary strong {
+    font-size: clamp(20px, 6vw, 24px);
+  }
+
   .metric-card {
     min-height: 100px;
     padding: 10px;
