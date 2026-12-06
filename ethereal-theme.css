@@ -92,11 +92,23 @@ h1, h2, h3, .panel-title, .modal-heading h2 {
 }
 
 .page-heading {
+  align-items: flex-start;
   background:
     radial-gradient(ellipse at 91% 10%, rgba(200, 232, 107, .24), transparent 31%),
     linear-gradient(110deg, rgba(245, 242, 233, .75), rgba(252, 251, 247, .25));
   border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   padding: 18px 0 25px;
+}
+
+.page-heading > div:last-child {
+  width: 100%;
+}
+
+.heading-actions {
+  justify-content: flex-end;
 }
 
 .eyebrow {

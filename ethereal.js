@@ -3186,7 +3186,9 @@
             const title = "Ethereal Collections backup";
             if (typeof navigator.share === "function") {
               const file = typeof File === "undefined" ? null : new File([blob], filename, { type: "application/json" });
-              if (file && (typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] }))) {
+              const isAndroid = /Android/i.test(navigator.userAgent || "") ||
+                navigator.userAgentData?.platform === "Android";
+              if (file && (isAndroid || typeof navigator.canShare !== "function" || navigator.canShare({ files: [file] }))) {
                 await navigator.share({ files: [file], title, text: "Backup file for Ethereal Collections." });
                 showToast("Backup shared.");
                 return;
