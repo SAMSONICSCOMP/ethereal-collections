@@ -359,8 +359,14 @@
         const weekPaymentsMetric = $("#metric-payments-week");
         if (weekPaymentsMetric) weekPaymentsMetric.textContent = formatMoney(weekPayments);
         $("#metric-attention").textContent = state.customers.filter((customer) => customer.status === "Overdue").length;
+        const orders = state.activities.filter((activity) => activity.type === "order");
+        const completedOrders = orders.filter((order) => order.delivered === true).length;
         const orderMetric = $("#metric-orders");
-        if (orderMetric) orderMetric.textContent = state.activities.filter((activity) => activity.type === "order").length;
+        const inProgressMetric = $("#metric-orders-progress");
+        const completedMetric = $("#metric-orders-completed");
+        if (orderMetric) orderMetric.textContent = orders.length;
+        if (inProgressMetric) inProgressMetric.textContent = orders.length - completedOrders;
+        if (completedMetric) completedMetric.textContent = completedOrders;
         $("#header-outstanding").hidden = outstanding <= 0;
         $("#header-outstanding").textContent = outstanding > 0 ? `Outstanding: ${formatMoney(outstanding)}` : "";
       };

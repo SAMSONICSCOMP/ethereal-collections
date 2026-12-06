@@ -172,6 +172,12 @@
     .metric-value { font-size: 28.8px; font-weight: 700; letter-spacing: -.7px; margin-top: 12px; }
     .metric-note { color: #849087; font-size: 14.4px; margin-top: 4px; }
     .metric-note strong { color: #52665a; font-weight: 650; }
+    .order-metric-summary { display: grid; gap: 7px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; }
+    .order-metric-summary div { border-right: 1px solid #edf0eb; min-width: 0; }
+    .order-metric-summary div:last-child { border-right: 0; padding-left: 7px; }
+    .order-metric-summary div:nth-child(2) { padding-left: 7px; }
+    .order-metric-summary span { color: #849087; display: block; font-size: 12px; line-height: 1.2; }
+    .order-metric-summary strong { color: #3561a0; display: block; font-size: 24px; line-height: 1.15; margin-top: 4px; }
     .metric-balance .metric-label, .metric-balance .metric-value { color: var(--red); }
     .metric-payments .metric-label, .metric-payments .metric-value { color: var(--green); }
     .metric-recent-payments .metric-label, .metric-recent-payments .metric-value { color: #3561a0; }
@@ -496,7 +502,12 @@
           </a>
           <a class="metric-card metric-link metric-orders" href="management.html?view=orders" aria-label="View all orders">
             <div class="metric-top"><div class="metric-label">Orders</div><div class="metric-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.5L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></div></div>
-            <div class="metric-value" id="metric-orders">—</div><div class="metric-note">Track order status and fulfillment</div>
+            <div class="order-metric-summary" aria-label="Order quick overview">
+              <div><span>In progress</span><strong id="metric-orders-progress">—</strong></div>
+              <div><span>Completed</span><strong id="metric-orders-completed">—</strong></div>
+              <div><span>Total orders</span><strong id="metric-orders">—</strong></div>
+            </div>
+            <div class="metric-note">Track order status and fulfillment</div>
           </a>
           <a class="metric-card metric-link metric-attention" href="management.html?view=overdue" aria-label="View overdue accounts that need attention">
             <div class="metric-top"><div class="metric-label">Needs attention</div><div class="metric-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg></div></div>
