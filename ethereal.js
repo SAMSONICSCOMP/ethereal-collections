@@ -1714,7 +1714,6 @@
         }
         renderActivities();
         renderOrders();
-        showToast(delivered ? "Order marked as delivered." : "Order marked as on the way.");
       };
       const customerStatement = (customer, selection = {}) => {
         const rangeStart = selection.rangeStart || "";
