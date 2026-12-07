@@ -92,11 +92,16 @@
     body.sidebar-collapsed .sidebar { flex: 0 0 76px; padding: 24px 10px 18px; }
     body.sidebar-collapsed .brand { display: flex; justify-content: center; }
     body.sidebar-collapsed .brand-logo { height: 42px; object-fit: contain; width: 42px; }
+    body.sidebar-collapsed .brand-wordmark { align-items: center; display: flex; justify-content: center; width: 56px; }
+    body.sidebar-collapsed .brand-wordmark span { display: none; }
+    body.sidebar-collapsed .brand-wordmark::after { color: #c8e86b; content: "EC"; font-size: 22px; font-weight: 700; letter-spacing: -.04em; }
     body.sidebar-collapsed .nav-label, body.sidebar-collapsed .sidebar-spacer,
     body.sidebar-collapsed .privacy-card, body.sidebar-collapsed .company-contact-card,
     body.sidebar-collapsed .sidebar-foot { display: none; }
     body.sidebar-collapsed .nav-list { gap: 8px; margin-top: 24px; }
-    body.sidebar-collapsed .nav-item { gap: 0; justify-content: center; padding: 10px; }
+    body.sidebar-collapsed .nav-item { gap: 0; justify-content: center; min-height: 43px; padding: 6px; }
+    body.sidebar-collapsed .nav-icon { flex-basis: 28px; height: 28px; width: 28px; }
+    body.sidebar-collapsed .nav-icon svg { height: 15px; width: 15px; }
     body.sidebar-collapsed .nav-text {
       clip: rect(0, 0, 0, 0); clip-path: inset(50%); height: 1px; overflow: hidden;
       position: absolute; white-space: nowrap; width: 1px;
@@ -437,7 +442,7 @@
   <div class="app-shell">
     <aside class="sidebar" id="app-sidebar">
       <div class="brand">
-        <div class="brand-wordmark" role="img" aria-label="Ethereal Collections and Fashion Empire">
+        <div class="brand-wordmark" role="img" aria-label="Ethereal Collections">
           <span>Ethereal</span>
           <span>Collections</span>
         </div>

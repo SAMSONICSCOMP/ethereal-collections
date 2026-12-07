@@ -54,6 +54,8 @@
     .sidebar-toggle:focus-visible { outline: 3px solid rgba(46,109,83,.25); outline-offset: 2px; }
     .sidebar-toggle svg { height: 20px; width: 20px; }
     .brand { display: block; padding: 0; }
+    .brand-wordmark { color: #f4f7f2; display: grid; font-family: "Space Grotesk", sans-serif; font-size: 25px; font-weight: 700; letter-spacing: -.045em; line-height: 1.05; }
+    .brand-wordmark span:last-child { color: #c8e86b; }
     .brand-logo { border-radius: 7px; display: block; height: 62px; object-fit: cover; object-position: center top; width: 100%; }
     .nav-label { align-items: center; color: #b7cbbb; display: flex; font-size: 13.2px; font-weight: 750; gap: 9px; letter-spacing: 1.6px; margin: 29px 12px 13px; text-transform: uppercase; }
     .nav-label::before { background: linear-gradient(135deg, #70e0b5, #8cb8ff); border-radius: 50%; content: ""; height: 8px; width: 8px; }
@@ -91,12 +93,15 @@
     .company-contact-card a:hover { color: white; text-decoration: underline; }
     body.sidebar-collapsed .sidebar { flex: 0 0 76px; padding: 24px 10px 18px; }
     body.sidebar-collapsed .brand { display: flex; justify-content: center; }
-    body.sidebar-collapsed .brand-logo { height: 42px; object-fit: contain; width: 42px; }
+    body.sidebar-collapsed .brand-logo { display: none; }
+    body.sidebar-collapsed .brand-short-name { color: #c8e86b; display: block; font-family: "Space Grotesk", sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -.04em; line-height: 1; }
     body.sidebar-collapsed .nav-label, body.sidebar-collapsed .sidebar-spacer,
     body.sidebar-collapsed .privacy-card, body.sidebar-collapsed .company-contact-card,
     body.sidebar-collapsed .sidebar-foot { display: none; }
     body.sidebar-collapsed .nav-list { gap: 8px; margin-top: 24px; }
-    body.sidebar-collapsed .nav-item { gap: 0; justify-content: center; padding: 10px; }
+    body.sidebar-collapsed .nav-item { gap: 0; justify-content: center; min-height: 43px; padding: 6px; }
+    body.sidebar-collapsed .nav-icon { flex-basis: 28px; height: 28px; width: 28px; }
+    body.sidebar-collapsed .nav-icon svg { height: 15px; width: 15px; }
     body.sidebar-collapsed .nav-text {
       clip: rect(0, 0, 0, 0); clip-path: inset(50%); height: 1px; overflow: hidden;
       position: absolute; white-space: nowrap; width: 1px;
@@ -578,8 +583,11 @@
   <div class="app-shell">
     <aside class="sidebar" id="app-sidebar">
       <div class="brand">
-        <img class="brand-logo" src="assets/ethereal-collections-logo.png" alt="Ethereal Collections and Fashion Empire">
-        <span class="brand-short-name" role="img" aria-label="Ethereal Collections and Fashion Empire">EC</span>
+        <div class="brand-wordmark" role="img" aria-label="Ethereal Collections">
+          <span>Ethereal</span>
+          <span>Collections</span>
+        </div>
+        <span class="brand-short-name" role="img" aria-label="Ethereal Collections">EC</span>
       </div>
       <div class="nav-label">Workspace</div>
       <nav class="nav-list" aria-label="Main navigation">

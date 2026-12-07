@@ -1673,7 +1673,7 @@
             activity.note = note;
             activity.date = date;
           }
-          if (!saveState(customer.id)) {
+          if (!saveState()) {
             state = previousState;
             render();
             return false;
@@ -1706,7 +1706,7 @@
         }
         const previousDelivered = activity.delivered === true;
         activity.delivered = delivered;
-        if (!saveState(activity.customerId)) {
+        if (!saveState()) {
           activity.delivered = previousDelivered;
           renderActivities();
           renderOrders();
@@ -2628,7 +2628,10 @@
             return;
           }
           render();
-          showToast(type === "payment" ? "Payment recorded and balance updated." : type === "purchase" ? "Purchase and payment details saved." : type === "credit" ? "Credit added without a purchase." : type === "order" ? "Order added to customer activity." : "Activity saved.");
+          if (type === "payment") showToast("Payment recorded and balance updated.");
+          else if (type === "purchase") showToast("Purchase and payment details saved.");
+          else if (type === "credit") showToast("Credit added without a purchase.");
+          else if (type !== "order") showToast("Activity saved.");
         });
         const purchaseItemsEditor = createPurchaseItemsEditor(
           $("#purchase-item-list"), $("#add-purchase-item"), [{ name: "", price: "" }], $("#activity-amount")
