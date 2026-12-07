@@ -1273,14 +1273,18 @@
         $("#customer-credit").addEventListener("input", updateOutstanding);
         $("#customer-credit-deposit").addEventListener("input", updateOutstanding);
       };
-      const deletePurchaseRecord = (customerId, purchaseId, refreshHistory = true) => {
+      const deletePurchaseRecord = (customerId, purchaseId, {
+        refreshHistory = true,
+        confirmDeletion = true,
+        successMessage = "Purchase deleted."
+      } = {}) => {
         const customer = customerById(customerId);
         const purchase = state.purchases.find((item) => item.id === purchaseId && item.customerId === customerId);
         if (!customer || !purchase) return;
         const description = purchase.source === "credit"
           ? "this standalone credit"
           : `the purchase of ${purchase.items.join(", ") || "this item"}`;
-        if (!window.confirm(`Delete ${description} for ${customer.name}? Its linked payments and activity will also be removed.`)) return;
+        if (confirmDeletion && !window.confirm(`Delete ${description} for ${customer.name}? Its linked payments and activity will also be removed.`)) return;
         const previousState = state;
         state = {
           ...state,
@@ -1296,7 +1300,7 @@
         }
         render();
         if (refreshHistory) showPurchaseHistory(customerId);
-        showToast("Purchase deleted.");
+        if (successMessage) showToast(successMessage);
       };
       const deletePurchaseItem = (customerId, purchaseId, itemIndex) => {
         const customer = customerById(customerId);
@@ -1354,7 +1358,6 @@
         const customer = customerById(customerId);
         const activity = state.activities.find((item) => item.id === activityId && item.customerId === customerId && item.type === "order");
         if (!customer || !activity) return;
-        if (!window.confirm(`Delete the order ${activity.note || "record"} for ${customer.name}?`)) return;
         const previousState = state;
         state = {
           ...state,
@@ -1368,7 +1371,6 @@
         }
         render();
         if (refreshHistory) showPurchaseHistory(customerId);
-        showToast("Order deleted.");
       };
       const deleteOrderRecord = (customerId, activityId) => {
         const activity = state.activities.find((item) =>
@@ -1377,7 +1379,11 @@
         if (!activity) return;
         const purchase = purchaseForActivity(activity);
         if (purchase) {
-          deletePurchaseRecord(customerId, purchase.id, false);
+          deletePurchaseRecord(customerId, purchase.id, {
+            refreshHistory: false,
+            confirmDeletion: false,
+            successMessage: ""
+          });
           return;
         }
         deleteUnlinkedOrder(customerId, activityId, false);
@@ -1387,7 +1393,7 @@
         const customer = activity && customerById(activity.customerId);
         if (!activity || !customer) return;
         if (activity.type === "purchase" && purchaseForActivity(activity)) {
-          deletePurchaseRecord(customer.id, activity.purchaseId, false);
+          deletePurchaseRecord(customer.id, activity.purchaseId, { refreshHistory: false });
           return;
         }
         if (activity.type === "order") {
@@ -1679,7 +1685,7 @@
             return false;
           }
           render();
-          showToast(isOrder ? "Order updated." : "Activity updated and customer account refreshed.");
+          if (!isOrder) showToast("Activity updated and customer account refreshed.");
         });
         const purchaseItemsEditor = isPurchase
           ? createPurchaseItemsEditor($("#edit-purchase-item-list"), $("#edit-add-purchase-item"), initialPurchaseItems, $("#edit-activity-amount"))
